@@ -1,5 +1,9 @@
 # 冰壶智谋局 · Curling Tactics
 
+![make.fun](https://make.fun/badge/best-curling-game-20261228-2125.svg)
+![rank](https://make.fun/badge/best-curling-game-20261228-2125/zwenn66/curling-tactics/rank.svg)
+![reward](https://make.fun/badge/best-curling-game-20261228-2125/zwenn66/curling-tactics/reward.svg)
+
 An original, complete curling game in a single self-contained HTML file,
 built for the make.fun bounty
 [Make the best curling game](https://make.fun/bounty/best-curling-game-20261228-2125)

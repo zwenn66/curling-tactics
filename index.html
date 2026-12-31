@@ -1,0 +1,1905 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>冰壶智谋局 · Curling Tactics</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --ink:#e0f2fe;--muted:#a5d8f0;--red:#f87171;--blue:#60a5fa;--gold:#f5b921;
+    --panel:rgba(10,46,63,.78);--line:rgba(125,211,252,.30);--ice:#16455f;
+  }
+  body{
+    font-family:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    background:linear-gradient(160deg,#0b1e3a 0%,#123a66 55%,#1b5a8a 100%);
+    color:var(--ink);min-height:100vh;padding:14px;
+  }
+  .wrap{max-width:1240px;margin:0 auto}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#fff;margin-bottom:10px;flex-wrap:wrap}
+  header h1{font-size:26px;letter-spacing:.5px}
+  header h1 .sub{font-size:13px;font-weight:400;opacity:.85;margin-left:8px}
+  .badge{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:5px 12px;font-size:13px}
+  .layout{display:grid;grid-template-columns:250px 1fr 250px;gap:12px;align-items:start}
+  @media(max-width:1020px){.layout{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 10px 28px rgba(4,20,40,.35);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .panel h2{font-size:15px;margin-bottom:10px;color:var(--ink)}
+  .panel h2 .tag{float:right;font-size:11px;color:var(--muted);font-weight:400}
+  .scoreboard{width:100%;border-collapse:collapse;font-size:13px;text-align:center}
+  .scoreboard th,.scoreboard td{border:1px solid var(--line);padding:4px 2px}
+  .scoreboard th{background:rgba(125,211,252,.14)}
+  .team-red{color:var(--red);font-weight:700}.team-blue{color:var(--blue);font-weight:700}
+  .bigscore{display:flex;justify-content:space-around;text-align:center;margin:10px 0 4px}
+  .bigscore .num{font-size:40px;font-weight:800;line-height:1}
+  .bigscore .lbl{font-size:12px;color:var(--muted);margin-top:3px}
+  .hammer-on{outline:2px solid var(--gold);border-radius:10px;padding:4px 8px;background:rgba(245,185,33,.14)}
+  .stones-row{display:flex;gap:3px;flex-wrap:wrap;margin:4px 0 8px}
+  .stone-dot{width:16px;height:16px;border-radius:50%;border:2px solid rgba(125,211,252,.55);background:rgba(13,66,88,.85);position:relative}
+  .stone-dot::after{content:"";position:absolute;inset:3px;border-radius:50%}
+  .stone-dot.red::after{background:var(--red)} .stone-dot.blue::after{background:var(--blue)}
+  .stone-dot.used{opacity:.22}
+  .kv{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;border-bottom:1px dashed var(--line)}
+  .kv b{font-weight:700}
+  .stage{position:relative}
+  canvas{width:100%;height:auto;display:block;border-radius:16px;box-shadow:0 14px 36px rgba(4,20,40,.4);background:var(--ice);touch-action:none}
+  .controls{margin-top:12px}
+  .shot-types{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+  button{font-family:inherit;cursor:pointer;border:1px solid var(--line);background:rgba(13,66,88,.85);color:var(--ink);border-radius:12px;padding:9px 8px;font-size:14px;transition:.15s}
+  button:hover{border-color:#7dd3fc;transform:translateY(-1px)}
+  button.active{background:#155e75;color:#fff;border-color:#7dd3fc;box-shadow:0 0 0 1px rgba(125,211,252,.45) inset}
+  button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  .shot-types small{display:block;font-size:11px;opacity:.75;margin-top:2px}
+  .slider-row{display:grid;grid-template-columns:64px 1fr 44px;align-items:center;gap:8px;font-size:13px;margin:7px 0}
+  input[type=range]{width:100%;accent-color:var(--red)}
+  .spin-row{display:flex;gap:8px;align-items:center;font-size:13px;margin:8px 0}
+  .spin-row button{flex:1}
+  #launchBtn{width:100%;background:linear-gradient(135deg,#e04848,#b91c1c);color:#fff;font-size:18px;font-weight:800;border:none;padding:13px;border-radius:14px;letter-spacing:2px}
+  #launchBtn:disabled{background:rgba(100,116,139,.55);color:rgba(224,242,254,.6)}
+  #sweepBtn{width:100%;margin-top:8px;background:linear-gradient(135deg,#f5b921,#e08a00);color:#3a2a00;font-weight:800;border:none;padding:11px;border-radius:14px;font-size:15px}
+  #sweepBtn.sweeping{filter:brightness(1.15);transform:scale(.99)}
+  .hint{font-size:12px;color:var(--muted);line-height:1.65;margin-top:10px}
+  .hint kbd{background:rgba(125,211,252,.14);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-family:inherit;color:var(--ink)}
+  #banner{margin-top:10px;background:rgba(10,46,63,.82);border:1px solid rgba(245,185,33,.55);color:#fde68a;border-radius:12px;padding:9px 12px;font-size:14px;min-height:42px;backdrop-filter:blur(8px)}
+  #log{list-style:none;font-size:12.5px;line-height:1.55;max-height:238px;overflow:auto}
+  #log li{padding:5px 0;border-bottom:1px dashed var(--line)}
+  #log li:first-child{font-weight:700}
+  .innov{font-size:12.5px;line-height:1.6;color:#cbd5e1}
+  .innov li{margin:0 0 7px 16px}
+  .overlay{position:fixed;inset:0;background:rgba(6,20,40,.62);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
+  .overlay.hidden{display:none}
+  .modal{background:linear-gradient(160deg,#0a2e3f,#0d4258);border:1px solid rgba(125,211,252,.4);color:var(--ink);border-radius:20px;max-width:720px;width:100%;padding:26px;box-shadow:0 24px 60px rgba(0,0,0,.5);max-height:92vh;overflow:auto}
+  .modal h2{font-size:24px;margin-bottom:8px}
+  .modal p{font-size:14px;line-height:1.7;color:#cbd5e1;margin-bottom:10px}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+  @media(max-width:640px){.cards{grid-template-columns:1fr}}
+  .card{border:2px solid var(--line);border-radius:16px;padding:14px;text-align:left;background:rgba(13,66,88,.75)}
+  .card:hover{border-color:var(--gold)}
+  .card .ico{font-size:26px}
+  .card h3{font-size:16px;margin:6px 0 4px}
+  .card p{font-size:12.5px;margin:0}
+  .settings{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin:10px 0}
+  .settings select{font-family:inherit;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:rgba(13,66,88,.9);color:var(--ink)}
+  footer{color:rgba(255,255,255,.75);font-size:12px;text-align:center;margin-top:12px}
+  .meters{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px;font-size:12px}
+  .meter{background:rgba(13,66,88,.75);border:1px solid var(--line);border-radius:10px;padding:7px 9px}
+  .meter .bar{height:8px;background:rgba(125,211,252,.18);border-radius:99px;overflow:hidden;margin-top:5px}
+  .meter .fill{height:100%;width:100%;border-radius:99px;transition:width .12s}
+  #staminaFill{background:linear-gradient(90deg,#22c55e,#a3e635)} #rhythmFill{background:linear-gradient(90deg,#06b6d4,#f5b921)} #tempFill{background:linear-gradient(90deg,#38bdf8,#fb923c)}
+  /* 参赛版体验打磨：更清晰的焦点、层次和轻量反馈 */
+  button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #fde68a;outline-offset:3px}
+  button{box-shadow:0 4px 12px rgba(2,20,35,.18)}
+  button:active:not(:disabled){transform:translateY(1px) scale(.985)}
+  #launchBtn{position:relative;overflow:hidden;box-shadow:0 8px 22px rgba(185,28,28,.28)}
+  #launchBtn::after{content:"";position:absolute;top:-60%;left:-35%;width:24%;height:220%;transform:rotate(24deg);background:rgba(255,255,255,.2);transition:left .55s ease}
+  #launchBtn:hover::after{left:120%}
+  #banner{box-shadow:0 8px 22px rgba(2,20,35,.18);transition:border-color .2s,background .2s}
+  .quick-guide{margin-top:10px;border:1px solid rgba(125,211,252,.25);border-radius:12px;background:rgba(2,20,35,.22);overflow:hidden}
+  .quick-guide summary{cursor:pointer;list-style:none;padding:10px 12px;font-size:13px;font-weight:800;color:#fde68a}
+  .quick-guide summary::-webkit-details-marker{display:none}
+  .quick-guide summary::after{content:"＋";float:right;color:#bae6fd}
+  .quick-guide[open] summary::after{content:"－"}
+  .guide-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 10px 10px}
+  .guide-step{border:1px solid rgba(125,211,252,.2);border-radius:10px;padding:9px;background:rgba(13,66,88,.58);font-size:12px;line-height:1.55;color:#dbeafe}
+  .guide-step b{display:block;color:#fde68a;font-size:12px;margin-bottom:3px}
+  .guide-note{font-size:11px;color:#a5d8f0;padding:0 11px 10px;line-height:1.5}
+  @media(max-width:640px){body{padding:8px}.panel{padding:11px;border-radius:13px}header h1{font-size:21px}.guide-grid{grid-template-columns:1fr}.shot-types{gap:5px}.shot-types button{font-size:12px;padding:8px 4px}.shot-types small{font-size:10px}}
+  @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+  /* 赛后数据统计 + AI 教练 */
+  .modal.wide{max-width:880px}
+  .post-match{margin:12px 0 4px;overflow-x:auto}
+  .post-table{min-width:520px}
+  .coach ul{margin:0}
+  .post-match.hidden{display:none}
+  .post-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+  @media(max-width:640px){.post-grid{grid-template-columns:repeat(2,1fr)}}
+  .post-card{background:rgba(13,66,88,.75);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+  .post-card .v{font-size:22px;font-weight:800;color:#fde68a;line-height:1.15}
+  .post-card .k{font-size:11.5px;color:var(--muted);margin-top:3px}
+  .post-table{width:100%;border-collapse:collapse;font-size:12.5px;text-align:center;margin:8px 0}
+  .post-table th,.post-table td{border:1px solid var(--line);padding:5px 4px}
+  .post-table th{background:rgba(125,211,252,.14)}
+  .post-table td:first-child{text-align:left;color:#cbd5e1}
+  .coach{border:1px solid rgba(245,185,33,.55);background:rgba(245,185,33,.08);border-radius:14px;padding:12px 14px;margin-top:10px}
+  .coach h3{font-size:16px;color:#fde68a;margin-bottom:6px}
+  .coach li{margin:0 0 6px 18px;font-size:13px;line-height:1.6;color:#e0f2fe}
+  .coach .focus{font-size:13px;font-weight:700;color:#fde68a;margin-top:4px}
+  /* 战术预测提示 + 触屏刷冰键 + 赛后复盘 */
+  #tacticalHint{margin-top:8px;border:1px solid rgba(125,211,252,.35);background:rgba(2,20,35,.55);border-radius:12px;padding:8px 12px;font-size:13px;line-height:1.55;color:#bae6fd;min-height:38px}
+  #tacticalHint.warn{border-color:rgba(248,113,113,.7);color:#fecaca}
+  #tacticalHint.good{border-color:rgba(74,222,128,.6);color:#bbf7d0}
+  .touch-sweep{display:none;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
+  .touch-sweep button{padding:14px 6px;font-size:15px;font-weight:800;touch-action:none;-webkit-user-select:none;user-select:none}
+  .touch-sweep button.held{background:#b45309;color:#fff;border-color:#f5b921}
+  .replay-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+  .replay-card{border:1px solid var(--line);border-radius:12px;padding:10px;background:rgba(13,66,88,.75);font-size:12.5px;line-height:1.6}
+  .replay-card.best{border-color:rgba(245,185,33,.7)} .replay-card.worst{border-color:rgba(248,113,113,.6)}
+  .replay-card b{display:block;font-size:14px;margin-bottom:2px}
+  .shot-timeline{max-height:190px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0;font-size:12.5px;line-height:1.7}
+  .shot-timeline li{margin-left:18px}
+  body{overscroll-behavior-y:none}
+  button{touch-action:manipulation}
+  input[type=range]{height:28px}
+  @media(max-width:1020px){
+    .layout{display:flex;flex-direction:column}
+    .stage{order:-1;width:100%}
+    .layout>aside{width:100%}
+    .touch-sweep{display:grid}
+    #log{max-height:160px}
+  }
+  @media(max-width:640px){
+    .replay-grid{grid-template-columns:1fr}
+    .overlay{align-items:flex-start;padding:8px}
+    .modal{padding:18px 14px;max-height:96dvh}
+    .card{min-height:64px}
+    .meters{grid-template-columns:1fr 1fr 1fr;gap:5px;font-size:11px}
+    .slider-row{grid-template-columns:52px 1fr 40px}
+    header h1 .sub{display:block;margin:2px 0 0}
+    .badge{font-size:12px}
+  }
+  @media(orientation:landscape) and (max-height:520px){
+    body{padding:6px} header{margin-bottom:4px} header h1{font-size:18px}
+    .layout{display:grid;grid-template-columns:190px 1fr 190px}
+    .stage{order:0}
+    .panel{padding:9px} .innov{font-size:11px} #log{max-height:150px}
+    .touch-sweep{display:grid}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🥌 冰壶智谋局<span class="sub">Curling Tactics · 刷冰改线 × Hammer 策略 × AI 对手</span></h1>
+    <span class="badge" id="iceBadge">冰况：—</span>
+  </header>
+
+  <div class="layout">
+    <!-- 左：记分 -->
+    <aside>
+      <section class="panel">
+        <h2>比分 <span class="tag" id="endTag">第 1 局</span></h2>
+        <div class="bigscore">
+          <div id="redBox"><div class="num team-red" id="redScore">0</div><div class="lbl">🔴 你（红队）<span id="redHammer"></span></div></div>
+          <div id="blueBox"><div class="num team-blue" id="blueScore">0</div><div class="lbl">🔵 AI（蓝队）<span id="blueHammer"></span></div></div>
+        </div>
+        <table class="scoreboard" id="scoreTable"></table>
+        <div class="kv"><span>当前局 (End)</span><b id="kvEnd">1 / 4</b></div>
+        <div class="kv"><span>后手 Hammer</span><b id="kvHammer">—</b></div>
+        <div class="kv"><span>轮到</span><b id="kvTurn">—</b></div>
+        <div class="kv"><span>本局暂领先</span><b id="kvLead">—</b></div>
+        <div class="kv"><span>AI 战术记忆</span><b id="kvAiMemory">观察中 0/3</b></div>
+        <div class="kv"><span>黄金连击</span><b id="kvCombo">—</b></div>
+        <h2 style="margin-top:12px">剩余冰壶</h2>
+        <div style="font-size:12px" class="team-red">红队</div><div class="stones-row" id="redStones"></div>
+        <div style="font-size:12px" class="team-blue">蓝队</div><div class="stones-row" id="blueStones"></div>
+      </section>
+      <section class="panel" style="margin-top:12px">
+        <h2>✨ 本作创新点</h2>
+        <ul class="innov">
+          <li><b>冰痕记忆网格</b>：冰面被划成网格，刷冰与滑行都会写入冰痕；后续冰壶经过冰痕摩擦更小、弯曲更明显，可铺路也可被对手利用。</li>
+          <li><b>A/D 节奏刷冰 + 左右偏刷</b>：A 左刷、D 右刷可微调弧线，交替按键节奏稳效率最高；刷冰消耗体力，空格可短时冲刺重刷。</li>
+          <li><b>三种投掷真差异 + 黄金落点</b>：Guard 低速末段刹车、Draw 弧线控点、Take-out 高速碰撞加力且按对方壶实际位移分擦碰/有效击打/连锁清壶评分；停稳后按距圆心精度评黄金落点。</li>
+          <li><b>冰温漂移</b>：一局越打冰面越暖、越滑，同一力量在后半局会走得更远。</li>
+          <li><b>蓝图等高线 + 刮冰机</b>：深青蓝图冰面、等高线与冰痕热力图；局间刮冰机横扫切局，关键碰撞自动慢动作。</li>
+          <li><b>AI 意图透明 + 战术记忆</b>：AI 出手前亮明选择及理由，还会记住你偏爱 Draw / Guard / Take-out 并针对性封线、拆守卫或分散站位。</li>
+          <li><b>黄金连击 + 名场面</b>：连续精准落点触发 COMBO 播报（不影响比分）；绝杀、连环撞击、极限贴圆心自动慢镜头名场面。</li>
+          <li><b>局间战术卡</b>：每局开始三选一战术，改变刷冰、瞄准与力量特性。</li>
+          <li><b>碰撞顿帧 + 赛后教练</b>：大力碰撞触发顿帧、震屏、冲击波与冰屑；赛后给出双方数据统计、全场最佳/最差一投（综合表现参考）与逐投复盘，AI 教练引用具体投壶逐项点评并布置下一场训练重点。</li>
+          <li><b>战术预测</b>：出手前显示预计落点区、碰撞风险点与守卫区犯规警告，并给出战术建议（不替你做决定）。</li>
+        </ul>
+      </section>
+    </aside>
+
+    <!-- 中：冰道 -->
+    <main class="stage">
+      <canvas id="game" width="1200" height="800"></canvas>
+      <div id="banner" role="status" aria-live="polite">准备开始…</div>
+      <div id="tacticalHint" role="status">🧭 战术预测：轮到你时显示预计落点区与碰撞风险。</div>
+      <section class="panel controls">
+        <div class="shot-types">
+          <button data-shot="guard" id="btnGuard">🛡️ Guard 守卫<small>低速精准 · 末段刹车停靠挡线</small></button>
+          <button data-shot="draw" id="btnDraw" class="active">🎯 Draw 进圆<small>弧线落点 · 刷冰微调进 house</small></button>
+          <button data-shot="takeout" id="btnTakeout">💥 Take-out 击打<small>高速直冲 · 碰撞加力撞走对方壶</small></button>
+        </div>
+        <div class="slider-row"><span>瞄准角</span><input type="range" id="aimRange" min="-100" max="100" value="0"><span id="aimVal">0°</span></div>
+        <div class="slider-row"><span>力量</span><input type="range" id="powerRange" min="5" max="100" value="48"><span id="powerVal">48</span></div>
+        <div class="spin-row">
+          <span>旋转：</span>
+          <button id="spinL">↩ 左旋 (Q)</button>
+          <button id="spinR">右旋 (E) ↪</button>
+          <span id="spinVal" style="min-width:52px;text-align:center;font-weight:700">右旋</span>
+        </div>
+        <button id="launchBtn">🥌 出 壶（空格）</button>
+        <button id="sweepBtn">🧹 节奏刷冰：A 左刷 / D 右刷微调弧线，交替按节奏最佳（也可按住 S / 鼠标）</button>
+        <div class="touch-sweep" aria-label="触屏刷冰">
+          <button id="touchLeft" type="button">◀ 左刷</button>
+          <button id="touchBurst" type="button">💨 冲刺重刷</button>
+          <button id="touchRight" type="button">右刷 ▶</button>
+        </div>
+        <div class="meters">
+          <div class="meter">刷冰体力 <b id="staminaVal">100</b><div class="bar"><div class="fill" id="staminaFill"></div></div></div>
+          <div class="meter">节奏效率 <b id="rhythmVal">—</b><div class="bar"><div class="fill" id="rhythmFill" style="width:0%"></div></div></div>
+          <div class="meter">冰温漂移 <b id="tempVal">0.0°</b><div class="bar"><div class="fill" id="tempFill" style="width:0%"></div></div></div>
+        </div>
+        <p class="hint">
+          操作：<kbd>←</kbd><kbd>→</kbd> 瞄准 · <kbd>↑</kbd><kbd>↓</kbd> 力量 · <kbd>Q</kbd>/<kbd>E</kbd> 旋转方向 ·
+          <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 切换 Guard/Draw/Take-out · <kbd>空格</kbd> 出壶 · 滑行中<b>交替按 <kbd>A</kbd>/<kbd>D</kbd></b> 节奏刷冰（稳节奏效率最高），<kbd>空格</kbd>冲刺重刷耗体力，也可按住 <kbd>S</kbd>/鼠标。
+          也可以在冰道上<b>按住向下拉再松开</b>蓄力出壶，滚轮调力量。虚线为预测线路（不含碰撞）。
+        </p>
+        <details class="quick-guide">
+          <summary>🎓 新手速览：三步完成一次漂亮的投壶</summary>
+          <div class="guide-grid">
+            <div class="guide-step"><b>① 选战术与投法</b>先看局势：Draw 争取贴近圆心，Guard 放在前方保护线路，Take-out 用来击走对手的壶。</div>
+            <div class="guide-step"><b>② 控制方向与力量</b>拖动冰道可同时调整瞄准和蓄力，也可以用滑杆微调；Q/E 改变旋转方向。虚线只预测未碰撞的线路。</div>
+            <div class="guide-step"><b>③ 滑行时节奏刷冰</b>壶出手后交替按 A/D 调整弧线，按住 S 或鼠标可持续刷冰；留意体力和节奏效率，别把体力过早耗尽。</div>
+          </div>
+          <div class="guide-note">小提示：每局冰况会变化，快冰适当减力、慢冰适当加力；自由守卫区采用标准五壶规则：每局双方合计前五壶期间，对方守卫壶受保护，第六壶起才可拆守卫。</div>
+        </details>
+      </section>
+    </main>
+
+    <!-- 右：日志 -->
+    <aside>
+      <section class="panel">
+        <h2>战术播报 <span class="tag">AI 意图公开</span></h2>
+        <ul id="log"></ul>
+      </section>
+      <section class="panel" style="margin-top:12px">
+        <h2>规则速记</h2>
+        <ul class="innov">
+          <li>双方轮流投壶，<b>后手（Hammer）</b>一方投最后一壶，优势巨大。</li>
+          <li>一局结束时，离圆心最近的壶属于哪队，哪队得分；每颗比对方最近壶更近的壶记 1 分。</li>
+          <li>壶必须越过 <b>Hog 线</b>，否则作废移除；滑出边线/底线也移除。</li>
+          <li><b>自由守卫区保护（标准五壶规则）</b>：每局双方合计投出的前五壶期间，对方守卫区内的壶不能被撞出该区——违规则守卫壶复原、出壶作废；第六壶起解除保护。</li>
+          <li>没得分的一方下一局拿 Hammer；空局（双方都没分）Hammer 不变。</li>
+          <li><b>Draw</b> 占点、<b>Guard</b> 挡线、<b>Take-out</b> 清壶，按局势切换。</li>
+        </ul>
+        <button id="restartBtn" style="width:100%;margin-top:6px">↺ 重新开赛</button>
+        <button id="muteBtn" style="width:100%;margin-top:8px">🔊 音效：开</button>
+      </section>
+    </aside>
+  </div>
+  <footer>离线单文件游戏 · 无网络请求 · 键盘 / 鼠标 / 触控操作 · 战术与物理模拟</footer>
+</div>
+
+<!-- 开始 / 战术 / 结算弹窗 -->
+<div class="overlay" id="overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h2 id="modalTitle">🥌 冰壶智谋局</h2>
+    <p id="modalText">选一张战术卡开始比赛：精准控线适合 Draw 占点，强力刷冰能救回力量不足的壶，冒险进攻让 Take-out 更凶猛。</p>
+    <div id="postMatch" class="post-match hidden"></div>
+    <div class="settings" id="settingsRow">
+      <label>局数 <select id="endsSel"><option>2</option><option selected>4</option><option>6</option><option>8</option></select></label>
+      <label>每局每队壶数 <select id="stonesSel"><option>4</option><option selected>6</option><option>8</option></select></label>
+      <label>AI 难度 <select id="diffSel"><option value="0.7">休闲</option><option value="1" selected>标准</option><option value="1.5">高手</option></select></label>
+    </div>
+    <p style="font-weight:700">选择本局战术卡（局间策略）：</p>
+    <div class="cards" id="tacticCards">
+      <button type="button" class="card" data-tactic="0"><div class="ico">🎯</div><h3>精准控线</h3><p>预测虚线完整显示到落点圈、瞄准更稳，适合 Draw 占点与贴壶。</p></button>
+      <button type="button" class="card" data-tactic="1"><div class="ico">🧹</div><h3>强力刷冰</h3><p>刷冰效果 +70%，能把壶“刷”进圆心、救回力量不足的壶。</p></button>
+      <button type="button" class="card" data-tactic="2"><div class="ico">💥</div><h3>冒险进攻</h3><p>力量上限 +18%，Take-out 更凶猛，但出手带轻微抖动。</p></button>
+    </div>
+    <noscript><p>战术卡如上所示；开始游戏需要启用 JavaScript。</p></noscript>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= 基础常量 ================= */
+const cv = document.getElementById('game'), ctx = cv.getContext('2d');
+const REDUCED_MOTION = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const W = 1200, H = 800;
+const ICE = { x: 430, w: 340, top: 46, bottom: 754 };
+const CX = ICE.x + ICE.w / 2;                 // 600 冰道中线
+const HOUSE = { x: CX, y: 178, r: 94 };        // house 圆心与外圈半径
+const TEE_Y = HOUSE.y, BACK_Y = HOUSE.y - HOUSE.r - 6, HOG_Y = 336, FAR_HOG_Y = 612;
+const LAUNCH = { x: CX, y: 688 };
+const STONE_R = 17;
+const RED = 'red', BLUE = 'blue';
+const TEAM_NAME = { red: '红队（你）', blue: '蓝队（AI）' };
+const TEAM_COLOR = { red: '#d93a3a', blue: '#2563eb' };
+
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5; // ≈[-1,1]
+/* 冰痕记忆网格：覆盖冰道，值 0..1，越高摩擦越小 */
+const GRID_COLS = Math.ceil(340 / 20), GRID_ROWS = Math.ceil((754 - 46) / 20);
+function gridAt(x, y){
+  const c = Math.floor((x - ICE.x) / G.gridCell), r = Math.floor((y - ICE.top) / G.gridCell);
+  return (c < 0 || r < 0 || c >= GRID_COLS || r >= GRID_ROWS) ? -1 : r * GRID_COLS + c;
+}
+function writeIce(x, y, amount, radius = 1){
+  const c0 = Math.floor((x - ICE.x) / G.gridCell), r0 = Math.floor((y - ICE.top) / G.gridCell);
+  for (let r = r0 - radius; r <= r0 + radius; r++) for (let c = c0 - radius; c <= c0 + radius; c++){
+    if (c < 0 || r < 0 || c >= GRID_COLS || r >= GRID_ROWS) continue;
+    const fall = 1 - Math.hypot(c - c0, r - r0) / (radius + 1);
+    const i = r * GRID_COLS + c;
+    G.iceGrid[i] = clamp((G.iceGrid[i] || 0) + amount * Math.max(0, fall), 0, 1);
+  }
+}
+function sampleIce(x, y){ const i = gridAt(x, y); return i < 0 ? 0 : (G.iceGrid[i] || 0); }
+function fadeIceGrid(factor){ G.iceGrid = G.iceGrid.map(v => (v || 0) * factor); }
+
+/* ================= 游戏状态 ================= */
+const G = {
+  phase: 'tactic',            // tactic | aiming | moving | aiThink | endOver | gameOver
+  end: 1, totalEnds: 4, stonesPerEnd: 6, difficulty: 1,
+  scores: { red: 0, blue: 0 }, endScores: [],
+  hammer: RED, turnOrder: [], shotIdx: 0,
+  stones: [], launched: null, shotType: 'draw',
+  aim: 0, power: 48, spin: 1,          // spin: 1 右旋(向右弯) -1 左旋
+  sweepHeld: false, sweepIntensity: 0, mouse: { x: CX, y: 500, down: false, lastX: 0, lastY: 0, speed: 0 },
+  dragStart: null, brushMarks: [], sweepLanes: [], particles: [],
+  ice: { friction: 1, curl: 1, label: '标准冰' },
+  tactic: null, aiIntent: '', muted: false, shake: 0, time: 0,
+  iceGrid: [], gridCell: 20, stamina: 100, iceTemp: 0,
+  rhythm: { lastKey:'', lastAt:0, combo:0, efficiency:0, burstUntil:0 },
+  slowmoUntil: 0, slowmoCooldownUntil: 0, zamboni: null, afterZamboni: null,
+  sweepSide: 0, sweepSideUntil: 0, lastRating: null, goldenCount: 0,
+  goldenCombo: { red: 0, blue: 0 }, bestCombo: 0, comboFlash: null,
+  aiMemory: { shots: { guard: 0, draw: 0, takeout: 0 }, total: 0, goldDraws: 0, takeoutHits: 0, guardsPlaced: 0, tendency: null, adaptations: 0 },
+  shotHits: 0, shotHitPairs: {}, preShotLead: null, highlight: null, highlightCount: 0, highlightLog: [],
+  hitstopUntil: 0, hitstopCooldownUntil: 0, shockwaves: [], impactFlash: null, stats: null,
+  ceremony: null, scoringIds: [], lastBrushAt: null, prediction: null, hintCache: '',
+};
+/* 整场数据统计：赛后面板与 AI 教练共用同一份采集 */
+function freshMatchStats(){
+  const team = () => ({ shots:{guard:0,draw:0,takeout:0}, total:0, inHouse:0, drawInHouse:0,
+    drawDistSum:0, drawDistCount:0, bestDist:Infinity, takeoutHits:0, takeoutGrazes:0, takeoutChains:0, precise:0, golden:0,
+    hog:0, out:0, fgz:0, endsWon:0, steals:0, hammerEnds:0, hammerScored:0 });
+  return { red:team(), blue:team(), collisions:0, maxImpact:0, maxChain:0, blankEnds:0,
+           sweepSeconds:0, rhythmBest:0, shotLog:[] };
+}
+G.stats = freshMatchStats();
+const TACTICS = [
+  { id:'precision', ico:'🎯', name:'精准控线', desc:'预测虚线完整显示到落点圈、瞄准更稳，适合 Draw 占点与贴壶。', guide:1.7, sweep:1, power:1, wobble:0 },
+  { id:'sweep',     ico:'🧹', name:'强力刷冰', desc:'刷冰效果 +70%，能把壶“刷”进圆心、救回力量不足的壶。', guide:1, sweep:1.7, power:1, wobble:0 },
+  { id:'power',     ico:'💥', name:'冒险进攻', desc:'力量上限 +18%，Take-out 更凶猛，但出手带轻微抖动。', guide:1, sweep:1, power:1.18, wobble:0.006 },
+];
+const SHOT_PRESET = { guard:{power:39,label:'Guard 守卫'}, draw:{power:48,label:'Draw 进圆'}, takeout:{power:84,label:'Take-out 击打'} };
+/* 三种投掷的独立物理画像：不只是预设力量不同 */
+const SHOT_PROFILE = {
+  guard:   { speedMul:1.00, curlMul:0.32, frictionMul:1.04, brakeBelow:78, brakeMul:1.38, sweepMul:0.75, steerMul:0.55, hitMul:0.9,  desc:'低速精准，末段自动刹车，几乎不弯' },
+  draw:    { speedMul:1.00, curlMul:1.38, frictionMul:0.96, brakeBelow:0,   brakeMul:1,    sweepMul:1.15, steerMul:1.35, hitMul:1.0,  desc:'弧线明显，刷冰改线最灵敏，拼落点精度' },
+  takeout: { speedMul:1.14, curlMul:0.42, frictionMul:1.00, brakeBelow:0,   brakeMul:1,    sweepMul:0.65, steerMul:0.45, hitMul:1.22, desc:'高速直冲，碰撞冲量加成，弯曲被压制' },
+};
+function profileOf(s){ return SHOT_PROFILE[s && s.shotType] || SHOT_PROFILE.draw; }
+
+/* ================= 音效（WebAudio 合成，无外部文件） ================= */
+let AC = null;
+function beep(freq, dur, type='sine', vol=0.08){
+  if (G.muted) return;
+  try{
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + dur);
+    o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + dur);
+  }catch(e){}
+}
+/* 刷冰音效：带通滤波白噪声，刷得越猛滤波频率越高，像扫帚摩擦冰面的沙沙声 */
+let noiseBuf = null, lastSweepSfxAt = 0;
+function sweepNoise(intensity = 0.5){
+  if (G.muted) return;
+  const nowMs = performance.now();
+  if (nowMs - lastSweepSfxAt < 75) return;      // 节流，避免节点堆积
+  lastSweepSfxAt = nowMs;
+  try{
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (!noiseBuf){
+      noiseBuf = AC.createBuffer(1, AC.sampleRate * 0.5, AC.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    }
+    const src = AC.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.9;
+    bp.frequency.value = 850 + clamp(intensity, 0, 1) * 1900 + Math.random() * 260;
+    const g = AC.createGain(), t0 = AC.currentTime;
+    const vol = 0.018 + clamp(intensity, 0, 1) * 0.05;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.025);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.14);
+    src.connect(bp).connect(g).connect(AC.destination);
+    src.start(t0, Math.random() * 0.3); src.stop(t0 + 0.16);
+  }catch(e){}
+}
+const sfx = {
+  launch: () => beep(220, .18, 'triangle', .06),
+  hit: v => beep(900 + v * 4, .07, 'square', Math.min(.12, .03 + v / 900)),
+  score: () => { beep(660,.15); setTimeout(()=>beep(880,.2),130); },
+  sweep: intensity => sweepNoise(intensity),
+};
+
+/* ================= 工具：局势分析 ================= */
+function liveStones(){ return G.stones.filter(s => s.inPlay); }
+function inHouse(s){ return dist(s, HOUSE) <= HOUSE.r + STONE_R; }
+function currentLead(){
+  const inH = liveStones().filter(inHouse).sort((a,b)=>dist(a,HOUSE)-dist(b,HOUSE));
+  if (!inH.length) return null;
+  const team = inH[0].team, bestOther = inH.find(s => s.team !== team);
+  const limit = bestOther ? dist(bestOther, HOUSE) : Infinity;
+  const scoring = inH.filter(s => s.team === team && dist(s, HOUSE) < limit);
+  return { team, pts: scoring.length, best: inH[0], scoring };
+}
+function currentTeam(){ return G.turnOrder[G.shotIdx] || null; }
+/* 自由守卫区（标准五壶规则）：Hog 线与 Tee 线之间、house 之外。
+   每局双方合计投出的前五壶期间，对方位于自由守卫区的壶不得被撞出该区；
+   第六壶起解除保护。G.shotIdx 是本局当前投的 0 基序号（结算后才递增），
+   判罚、AI 拆守卫与战术预测共用这一套计数。 */
+function inFreeGuardZone(s){ return s.y > TEE_Y && s.y < HOG_Y && !inHouse(s); }
+function fgzProtected(){ return G.shotIdx < 5; } // 本局双方合计第 1–5 壶受保护
+function fgzProtectedFor(){ return fgzProtected(); } // 兼容旧调用名，口径已改为双方合计前五壶
+function shotsLeft(team){ return G.turnOrder.slice(G.shotIdx).filter(t => t === team).length; }
+function log(msg){
+  const li = document.createElement('li'); li.textContent = msg;
+  const ul = $('log'); ul.prepend(li);
+  while (ul.children.length > 30) ul.lastChild.remove();
+}
+function banner(msg){ $('banner').textContent = msg; }
+/* 名场面系统：绝杀 / 连环撞击 / 极限贴圆心 / 黄金连击，慢镜头 + 大字播报 */
+function triggerHighlight(title, sub, x = HOUSE.x, y = HOUSE.y, slowMs = 0){
+  G.highlight = { title, sub, x, y, until: G.time + 2.8 };
+  G.highlightCount++; G.highlightLog.push(title);
+  banner(title + ' ' + sub); log(title + '：' + sub);
+  spawnParticles(x, y, 34, '#fde68a'); spawnParticles(x, y, 18, '#7dd3fc');
+  beep(523, .16, 'triangle', .09); setTimeout(() => beep(659, .16, 'triangle', .09), 120);
+  setTimeout(() => beep(784, .28, 'triangle', .1), 240);
+  if (slowMs > 0){
+    G.slowmoUntil = performance.now() + slowMs;
+    G.slowmoCooldownUntil = performance.now() + slowMs + 2500;
+  }
+}
+
+/* 比赛氛围：开局介绍 / 局间比分 / 计分壶展示的仪式横幅 */
+function showCeremony(title, sub, seconds = 2.2){
+  G.ceremony = { title, sub, until: G.time + seconds, born: G.time };
+}
+/* ================= 开局 / 开局（End） ================= */
+function rollIce(){
+  const kinds = [
+    { label:'🧊 快冰：滑得远，力量要收一点', friction:0.88, curl:0.9 },
+    { label:'🐌 慢冰：摩擦大，Draw 要加力', friction:1.14, curl:1.0 },
+    { label:'🌀 大弯冰：旋转弯曲明显，瞄准要留提前量', friction:1.0, curl:1.45 },
+    { label:'✨ 标准冰：冰速与弯曲均衡', friction:1.0, curl:1.0 },
+  ];
+  G.ice = kinds[Math.floor(Math.random() * kinds.length)];
+  $('iceBadge').textContent = '冰况：' + G.ice.label;
+}
+function startMatch(){
+  G.totalEnds = +$('endsSel').value; G.stonesPerEnd = +$('stonesSel').value;
+  G.difficulty = +$('diffSel').value;
+  G.end = 1; G.scores = { red:0, blue:0 }; G.endScores = []; G.hammer = RED;
+  G.goldenCombo = { red: 0, blue: 0 }; G.bestCombo = 0; G.comboFlash = null; G.goldenCount = 0;
+  G.aiMemory = { shots: { guard: 0, draw: 0, takeout: 0 }, total: 0, goldDraws: 0, takeoutHits: 0, guardsPlaced: 0, tendency: null, adaptations: 0 };
+  G.highlight = null; G.highlightCount = 0; G.highlightLog = [];
+  G.stats = freshMatchStats(); G.shockwaves = []; G.impactFlash = null; G.hitstopUntil = 0;
+  G.iceGrid = new Array(GRID_COLS * GRID_ROWS).fill(0); G.iceTemp = 0; G.stamina = 100;
+  $('log').innerHTML = '';
+  log('比赛开始！你先拿 Hammer（后手），最后一壶归你。');
+}
+function startEnd(){
+  G.stones = []; G.launched = null; G.shotIdx = 0;
+  G.brushMarks = []; G.sweepLanes = []; G.particles = []; G.lastRating = null; G.sweepSide = 0;
+  G.highlight = null; G.comboFlash = null; G.shockwaves = []; G.impactFlash = null; // 黄金连击与 AI 记忆跨局保留，整场博弈
+  fadeIceGrid(0.35);               // 刮冰机后只保留三成旧冰痕，冰面仍有性格
+  G.iceTemp = clamp(G.iceTemp * 0.3, 0, 4); G.stamina = 100;
+  G.rhythm = { lastKey:'', lastAt:0, combo:0, efficiency:0, burstUntil:0 };
+  const first = G.hammer === RED ? BLUE : RED;
+  G.turnOrder = [];
+  for (let i = 0; i < G.stonesPerEnd; i++) G.turnOrder.push(first, G.hammer);
+  rollIce();
+  G.scoringIds = [];
+  showCeremony(`第 ${G.end} 局 · END ${G.end}`, `Hammer 🔨 ${TEAM_NAME[G.hammer]} · ${G.ice.label} · 总比分 红 ${G.scores.red} : ${G.scores.blue} 蓝`, 2.0);
+  banner(`第 ${G.end} 局开始 · Hammer 在${TEAM_NAME[G.hammer]} · ${G.ice.label} · 战术：${G.tactic ? G.tactic.name : '无'}`);
+  log(`— 第 ${G.end} 局 — Hammer：${TEAM_NAME[G.hammer]}；冰况：${G.ice.label}`);
+  nextTurn();
+  updateHUD();
+}
+function nextTurn(){
+  const team = currentTeam();
+  if (!team){ finishEnd(); return; }
+  if (team === BLUE){
+    G.phase = 'aiThink';
+    banner('🤖 AI 正在判断局势…');
+    updateHUD();
+    setTimeout(aiShoot, 950);
+  } else {
+    G.phase = 'aiming';
+    const last = G.shotIdx === G.turnOrder.length - 1;
+    if (last) showCeremony(G.hammer === RED ? '🔨 决胜壶' : '本局最后一壶',
+      G.hammer === RED ? 'Hammer 在你手里——这一投定本局' : 'AI 握 Hammer 投最后一壶，看它如何收局', 1.8);
+    banner(last && G.hammer === RED
+      ? '🔨 决胜壶！这是本局最后一壶，Hammer 在你手里——定胜负的一投！'
+      : `轮到你出壶（本局第 ${Math.floor(G.shotIdx/2)+1} 轮）· 选好 Draw / Guard / Take-out，瞄准后出壶，滑行中刷冰改线！`);
+    updateHUD();
+  }
+}
+
+/* ================= 出壶与物理 ================= */
+function launchStone(team, angle, power, spin, shotType){
+  const prof = SHOT_PROFILE[shotType] || SHOT_PROFILE.draw;
+  const speed = (120 + power * 2.6) * prof.speedMul * (team === RED && G.tactic ? G.tactic.power : 1);
+  G.stones.forEach(o => { o.shotHit = false; });
+  G.preShotSnapshot = liveStones().map(o => ({ id:o.id, team:o.team, x:o.x, y:o.y, wasFGZ:inFreeGuardZone(o) }));
+  const leadBefore = currentLead();
+  G.preShotLead = leadBefore ? { team: leadBefore.team, pts: leadBefore.pts } : null;
+  G.shotHits = 0; G.shotHitPairs = {};
+  const s = {
+    id: G.end * 100 + G.stones.length, shotHit: false,
+    x: LAUNCH.x, y: LAUNCH.y, team, spin, shotType, inPlay: true, crossedHog: false, hitStone: false,
+    vx: Math.sin(angle) * speed, vy: -Math.cos(angle) * speed, trail: [], angle: Math.random()*6.28, hitOpponent: false, hitOwn: false,
+    power, spinAmt: 1,
+  };
+  G.stones.push(s); G.launched = s; G.phase = 'moving'; G.sweepIntensity = 0; G.sweepSide = 0; G.lastRating = null;
+  if (G.stats){ const st = G.stats[team]; st.shots[shotType] = (st.shots[shotType] || 0) + 1; st.total++; }
+  if (team === RED){ // AI 战术记忆：记录玩家投掷偏好（整场累计）
+    G.aiMemory.shots[shotType] = (G.aiMemory.shots[shotType] || 0) + 1;
+    G.aiMemory.total++;
+  }
+  if (team === RED) G.stamina = clamp(G.stamina + 35, 0, 100); // 每投恢复部分体力
+  sfx.launch(); updateHUD();
+  return s;
+}
+function playerLaunch(){
+  if (G.phase !== 'aiming') return;
+  let angle = G.aim * 0.0016;                       // aim -100..100 → ±0.16 rad
+  if (G.tactic && G.tactic.wobble) angle += gauss() * G.tactic.wobble;
+  launchStone(RED, angle, G.power, G.spin, G.shotType);
+  log(`你出手：${SHOT_PRESET[G.shotType].label}（${SHOT_PROFILE[G.shotType].desc}），力量 ${G.power}，${G.spin>0?'右旋':'左旋'}。A 左刷 / D 右刷微调弧线！`);
+  banner('🧹 壶在滑行——按住 S / 鼠标 / 刷冰按钮刷冰：减摩擦、压弯曲，把它刷到想要的位置！');
+}
+function physics(dt){
+  const baseFriction = 56 * G.ice.friction * (1 - G.iceTemp * 0.012); // 冰温漂移：越打越滑
+  for (const s of liveStones()){
+    const sp = Math.hypot(s.vx, s.vy);
+    if (sp <= 0) continue;
+    // 刷冰：只作用于正在滑行的出手壶
+    const prof = profileOf(s);
+    let friction = baseFriction * prof.frictionMul, curlK = prof.curlMul;
+    if (prof.brakeBelow && sp < prof.brakeBelow) friction *= prof.brakeMul; // Guard 末段刹车，精准停靠
+    const isLaunched = s === G.launched;
+    let steerSide = 0, steerEff = 0;
+    if (isLaunched && G.sweepIntensity > 0.03){
+      const eff = clamp(G.sweepIntensity, 0, 1) * prof.sweepMul * (s.team === RED && G.tactic ? G.tactic.sweep : 1);
+      friction *= (1 - 0.5 * clamp(eff,0,1));
+      curlK *= (1 - 0.55 * clamp(eff,0,1));
+      // 左右偏刷：A 左刷把壶往左带，D 右刷往右带（Draw 最灵敏）
+      if (s.team === RED && performance.now() < G.sweepSideUntil) steerSide = G.sweepSide;
+      else if (s.team === BLUE) steerSide = clamp((HOUSE.x - s.x) / 70, -1, 1); // AI 朝圆心修正
+      steerEff = clamp(eff, 0, 1) * prof.steerMul;
+      spawnBrush(s);
+    }
+    // 冰痕记忆网格：冰痕越深摩擦越小、弯曲越明显
+    const memory = sampleIce(s.x, s.y);
+    friction *= (1 - memory * 0.38);
+    curlK *= (1 + memory * 0.28);
+    if (isLaunched) writeIce(s.x, s.y, dt * 0.10, 0); // 滑行本身也刻痕（弱于刷冰）
+    // 弯曲：速度越慢弯得越明显，方向由旋转决定
+    s.spinAmt = Math.max(0, (s.spinAmt ?? 1) * Math.exp(-dt * 0.10)); // 旋转随滑行衰减，末段弯曲自然收敛
+    const curlAccel = s.spin * (s.spinAmt ?? 1) * 15 * G.ice.curl * curlK * clamp(1 - sp / 340, 0, 1);
+    const px = -s.vy / sp, py = s.vx / sp;           // 速度的右法线（向上滑时指向右）
+    const steerAccel = steerSide * 15 * steerEff * clamp(1 - sp / 380, 0.15, 1);
+    s.vx += px * (curlAccel + steerAccel) * dt; s.vy += py * (curlAccel + steerAccel) * dt;
+    // 摩擦减速
+    let nsp = Math.max(0, sp - friction * dt);
+    if (nsp < 3.5) nsp = 0; // 低速直接停稳，避免壶长时间爬行抖动
+    if (nsp === 0){ s.vx = 0; s.vy = 0; }
+    else { s.vx *= nsp / sp; s.vy *= nsp / sp; }
+    s.x += s.vx * dt; s.y += s.vy * dt;
+    s.angle += s.spin * dt * clamp(sp / 120, 0, 2);
+    if (s.y < HOG_Y) s.crossedHog = true;
+    if (isLaunched && sp > 30){
+      s.trail.push({ x: s.x, y: s.y });
+      if (s.trail.length > 220) s.trail.shift();
+    }
+  }
+  // 碰撞（等质量弹性碰撞）
+  const arr = liveStones();
+  for (let i = 0; i < arr.length; i++) for (let j = i + 1; j < arr.length; j++){
+    const a = arr[i], b = arr[j];
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = STONE_R * 2;
+    if (d > 0 && d < min){
+      const nx = dx / d, ny = dy / d, overlap = (min - d) / 2;
+      a.x -= nx * overlap; a.y -= ny * overlap; b.x += nx * overlap; b.y += ny * overlap;
+      const rvx = b.vx - a.vx, rvy = b.vy - a.vy, vn = rvx * nx + rvy * ny;
+      if (vn < 0){
+        const hitBoost = (G.launched && (G.launched === a || G.launched === b)) ? profileOf(G.launched).hitMul : 1;
+        // 恢复系数封顶 <1：Take-out 传力更足、Guard 卸力，但绝不凭空增能把壶弹飞
+        const restitution = clamp(0.86 * hitBoost, 0.76, 0.96);
+        const imp = -vn * (1 + restitution) / 2;
+        a.vx -= imp * nx; a.vy -= imp * ny; b.vx += imp * nx; b.vy += imp * ny;
+        // 切向摩擦：擦碰带走一点横向速度并传递旋转，碰撞不再像台球一样滑溜
+        const tx = -ny, ty = nx, vt = (b.vx - a.vx) * tx + (b.vy - a.vy) * ty;
+        const fricImp = clamp(vt * 0.06, -14, 14);
+        a.vx += fricImp * tx; a.vy += fricImp * ty; b.vx -= fricImp * tx; b.vy -= fricImp * ty;
+        a.spinAmt = clamp((a.spinAmt ?? 1) + vt * 0.0012, 0, 1.2);
+        b.spinAmt = clamp((b.spinAmt ?? 1) - vt * 0.0012, 0, 1.2);
+        for (const o of [a, b]){ const osp = Math.hypot(o.vx, o.vy);
+          if (osp > 520){ o.vx *= 520 / osp; o.vy *= 520 / osp; } } // 速度上限，防极端弹飞
+        a.hitStone = b.hitStone = true;
+        if (G.launched === a || G.launched === b){
+          G.launched.hitStone = true;
+          const other = G.launched === a ? b : a;   // 区分撞对方壶与撞自己壶，Take-out 评分/命中率只认对方壶
+          if (other.team !== G.launched.team) G.launched.hitOpponent = true; else G.launched.hitOwn = true;
+        }
+        // 名场面·连环撞击：本投内有效碰撞计数（同对 450ms 去重）
+        const pairKey = Math.min(a.id||0, b.id||0) + '-' + Math.max(a.id||0, b.id||0);
+        const chainHit = a.shotHit || b.shotHit || G.launched === a || G.launched === b;
+        if (chainHit && Math.abs(vn) > 28 && (!(pairKey in G.shotHitPairs) || performance.now() - G.shotHitPairs[pairKey] > 450)){
+          G.shotHitPairs[pairKey] = performance.now();
+          G.shotHits++;
+          if (G.stats){ G.stats.collisions++; G.stats.maxImpact = Math.max(G.stats.maxImpact, Math.abs(vn));
+            G.stats.maxChain = Math.max(G.stats.maxChain, G.shotHits); }
+          if (G.shotHits === 2) triggerHighlight('🎬 名场面 · 连环撞击！', '一壶带一壶，冰面连锁反应！', (a.x+b.x)/2, (a.y+b.y)/2, 1150);
+          else if (G.shotHits >= 3) triggerHighlight(`🎬 名场面 · ${G.shotHits} 连撞！`, '多壶连锁清场，这投要上集锦了！', (a.x+b.x)/2, (a.y+b.y)/2, 1150);
+        }
+        a.shotHit = b.shotHit = true;
+        /* 碰撞反馈：冲量越大，顿帧越久、震屏越强、冰屑越多，并扩散一圈冲击波 */
+        const impact = Math.abs(vn), ix = (a.x + b.x) / 2, iy = (a.y + b.y) / 2;
+        sfx.hit(impact);
+        if (impact > 80) beep(88 + impact * 0.35, .13, 'triangle', Math.min(.14, .05 + impact / 1600));
+        if (!REDUCED_MOTION) G.shake = Math.max(G.shake, Math.min(11, 1.2 + impact / 15));
+        spawnParticles(ix, iy, Math.round(clamp(6 + impact / 7, 6, 38)), '#ffffff', 60 + impact * 0.55);
+        if (impact > 55) spawnParticles(ix, iy, Math.round(clamp(impact / 12, 4, 20)), '#fde68a', 45 + impact * 0.4);
+        if (impact > 48 && !REDUCED_MOTION){
+          G.shockwaves.push({ x:ix, y:iy, r:STONE_R * 0.7, life:1, strength:clamp(impact / 190, .25, 1) });
+          if (G.shockwaves.length > 14) G.shockwaves.shift();
+          G.impactFlash = { x:ix, y:iy, until:G.time + .22, strength:clamp(impact / 190, .2, 1) };
+        }
+        if (impact > 62 && !REDUCED_MOTION && performance.now() > G.hitstopCooldownUntil){
+          const freezeMs = clamp(28 + impact * 0.42, 34, 96);
+          G.hitstopUntil = performance.now() + freezeMs;
+          G.hitstopCooldownUntil = performance.now() + freezeMs + 420;
+        }
+        // 关键碰撞慢动作：大力击打 / 决胜壶碰撞
+        const isKeyHit = Math.abs(vn) > 105 || (G.launched && G.launched.shotType === 'takeout' && Math.abs(vn) > 65);
+        if (isKeyHit && performance.now() > G.slowmoCooldownUntil){
+          G.slowmoUntil = performance.now() + 950;
+          G.slowmoCooldownUntil = performance.now() + 3500;
+          banner('🎬 关键碰撞！慢动作回放中——看它把对方壶撞到哪里…');
+          log('🎬 关键碰撞触发慢动作。');
+        }
+      }
+    }
+  }
+  // 出界移除
+  for (const s of liveStones()){
+    if (s.x < ICE.x - STONE_R || s.x > ICE.x + ICE.w + STONE_R || s.y < BACK_Y - STONE_R || s.y > ICE.bottom + 30){
+      s.inPlay = false; s.vx = s.vy = 0;
+      log(`${TEAM_NAME[s.team]}一颗壶滑出界外，移除。`);
+    }
+  }
+}
+function spawnBrush(s){
+  const sp = Math.hypot(s.vx, s.vy); if (sp < 20) return;
+  const fx = s.x + s.vx / sp * 30, fy = s.y + s.vy / sp * 30;   // 壶前方刷冰点
+  // 按位移节流：物理子步每帧跑 3 次，不节流刷痕会糊成一片、冰痕瞬间饱和
+  if (G.lastBrushAt && Math.hypot(fx - G.lastBrushAt.x, fy - G.lastBrushAt.y) < 7) return;
+  G.lastBrushAt = { x: fx, y: fy };
+  const steer = performance.now() < G.sweepSideUntil ? G.sweepSide : 0;
+  const side = Math.sin(G.time * 26) * 9 + steer * 17; // 偏刷时扫帚偏向一侧
+  const px = -s.vy / sp, py = s.vx / sp;
+  G.brushMarks.push({ x: fx + px * side, y: fy + py * side, a: Math.atan2(s.vy, s.vx), life: 1,
+                      side: steer, intensity: clamp(G.sweepIntensity, 0, 1) });
+  if (G.brushMarks.length > 900) G.brushMarks.shift();
+  writeIce(fx, fy, 0.028 * (0.5 + G.sweepIntensity), 1); // 刷冰写入冰痕（节流后单次量下调，总量更可控）
+  G.sweepLanes.push({ x: fx, y: fy, side: steer, intensity: clamp(G.sweepIntensity, 0, 1) });
+  if (G.sweepLanes.length > 500) G.sweepLanes.shift();
+  if (Math.random() < .35) spawnParticles(fx, fy, 2, '#dff2ff');
+  if (Math.random() < .55) sfx.sweep(G.sweepIntensity);
+}
+function spawnParticles(x, y, n, color, speed = 70){
+  for (let i = 0; i < n; i++)
+    G.particles.push({ x, y, vx: gauss()*speed, vy: gauss()*speed - speed * .28, life: .5 + Math.random()*.45, color });
+}
+function allStopped(){ return liveStones().every(s => Math.hypot(s.vx, s.vy) < 4); }
+/* Take-out 位移判定：拿出手前快照逐颗比对方壶的实际位移，而不是只看有没有碰到。
+   有效击打 = 对方壶被撞出界 / 撞出 house / 位移 ≥ 一颗壶直径（34px），局面被实质改变；
+   连锁清壶 = ≥2 颗对方壶达到有效标准（含借自己壶/连环碰撞间接撞走的）；
+   轻微擦碰 = 碰到了但对方壶位移不足一壶直径、仍留在原区域，局面基本没变。 */
+function analyzeTakeout(s){
+  if (!s) return { kind:'miss', effectiveCount:0, movedCount:0, maxDisp:0, totalDisp:0, removedCount:0, leftHouseCount:0 };
+  if (s._takeout) return s._takeout;
+  const moved = (G.preShotSnapshot || []).filter(o => o.team !== s.team).map(o => {
+    const cur = G.stones.find(x => x.id === o.id);
+    if (!cur) return null;
+    const wasInHouse = dist(o, HOUSE) <= HOUSE.r + STONE_R;
+    const nowInHouse = cur.inPlay && inHouse(cur);
+    return { id:o.id, disp: Math.hypot(cur.x - o.x, cur.y - o.y),
+             removed: !cur.inPlay, leftHouse: wasInHouse && !nowInHouse };
+  }).filter(Boolean);
+  const effective = moved.filter(m => m.removed || m.leftHouse || m.disp >= STONE_R * 2);
+  const touched = moved.filter(m => m.disp >= 4);
+  const kind = effective.length >= 2 ? 'chain'
+    : effective.length === 1 ? 'effective'
+    : (s.hitOpponent || touched.length) ? 'graze' : 'miss';
+  s._takeout = { kind, effectiveCount: effective.length, movedCount: touched.length,
+    maxDisp: Math.round(moved.reduce((mx, m) => Math.max(mx, m.disp), 0)),
+    totalDisp: Math.round(moved.reduce((sum, m) => sum + m.disp, 0)),
+    removedCount: moved.filter(m => m.removed).length,
+    leftHouseCount: moved.filter(m => m.leftHouse).length };
+  return s._takeout;
+}
+/* 分投法评分：Draw 看距圆心、Guard 看守卫站位、Take-out 看对方壶实际位移（擦碰/有效/连锁分档）。
+   三者各自归一到 0..100（犯规/作废为负），赛后按投法分别评最佳/最差与均分。 */
+function scoreShotByType(s, outcome, d = null, rating = null, precise = false){
+  const type = s.shotType || 'draw';
+  const label = type === 'draw' ? 'Draw 分' : type === 'guard' ? 'Guard 分' : 'Take-out 分';
+  if (outcome === 'fgz') return { quality:-60, label };
+  if (outcome === 'hog') return { quality:-45, label };
+  if (type === 'draw'){
+    if (outcome === 'out') return { quality:-40, label };
+    const dd = d === null ? Math.round(dist(s, HOUSE)) : d;
+    let q = clamp(102 - dd * 0.68, 4, 100);            // 越贴圆心越高
+    if (dd <= HOUSE.r) q = Math.max(q, 58);            // 进圆保底
+    if (rating && rating.gold) q = Math.max(q, 96);
+    return { quality:q, label };
+  }
+  if (type === 'guard'){
+    if (outcome === 'out') return { quality:-35, label };
+    const ideal = Math.hypot(s.x - CX, s.y - (HOG_Y + 46));  // 理想守卫点：中线、house 前方
+    const lane = Math.abs(s.x - CX);
+    let q = clamp(100 - ideal * 0.42 - lane * 0.30, 6, 100);
+    if (inFreeGuardZone(s)) q += 6;                    // 停在自由守卫区内受五壶规则保护
+    if (inHouse(s)) q -= 18;                           // 滑进 house 就不是守卫了
+    if (rating && rating.gold) q = Math.max(q, 94);
+    else if (precise) q = Math.max(q, 80);
+    return { quality:clamp(q, 0, 100), label };
+  }
+  // takeout：按对方壶实际位移分档——连锁清壶 > 有效击打 > 轻微擦碰 > 落空；
+  // 撞自己壶扣分（但借自己壶间接撞走对方壶仍按位移给分）；撞完自己滚出界是正常收尾，不按出界罚
+  const tk = analyzeTakeout(s);
+  if (tk.kind === 'chain'){
+    let q = 88 + Math.min(8, (tk.effectiveCount - 2) * 4) + Math.min(4, tk.removedCount * 2);
+    if (rating && rating.gold) q = Math.max(q, 97);
+    if (s.hitOwn) q -= 10;                             // 连带撞到自己壶
+    if (outcome === 'inPlay' && inHouse(s)) q += 4;    // 撞完还留在 house 占点
+    return { quality:clamp(q, 0, 100), label };
+  }
+  if (tk.kind === 'effective'){
+    let q = 72 + clamp((tk.maxDisp - STONE_R * 2) / 8, 0, 14)  // 撞得越远分越高
+      + (tk.removedCount ? 6 : tk.leftHouseCount ? 4 : 0);      // 撞出界 > 撞出 house
+    if (rating && rating.gold) q = Math.max(q, 96);
+    if (s.hitOwn) q -= 10;
+    if (outcome === 'inPlay' && inHouse(s)) q += 4;
+    return { quality:clamp(q, 0, 100), label };
+  }
+  if (tk.kind === 'graze'){
+    // 碰到了但对方壶几乎没动：只给擦碰分，位移越大略高，封顶远低于有效击打
+    let q = 34 + clamp(tk.maxDisp, 0, STONE_R * 2) * 0.5;
+    if (s.hitOwn) q -= 8;
+    if (outcome === 'inPlay' && inHouse(s)) q += 2;
+    return { quality:clamp(q, 0, 100), label };
+  }
+  if (s.hitOwn) return { quality: outcome === 'out' ? 8 : 24, label };  // 只撞到自己壶、对方纹丝不动
+  return { quality: outcome === 'out' ? -30 : 12, label };              // 落空
+}
+function recordShotOutcome(s, outcome, d = null, rating = null, precise = false){
+  if (!s || !G.stats) return;
+  const st = G.stats[s.team];
+  if (outcome === 'fgz') st.fgz++;
+  else if (outcome === 'hog') st.hog++;
+  else if (outcome === 'out') st.out++;
+  else if (outcome === 'inPlay'){
+    if (inHouse(s)){ st.inHouse++; if (s.shotType === 'draw') st.drawInHouse++; }
+    if (s.shotType === 'draw'){ st.bestDist = Math.min(st.bestDist, d); st.drawDistSum += d; st.drawDistCount++; }
+    if (precise) st.precise++;
+    if (rating && rating.gold) st.golden++;
+  }
+  // Take-out 统计按位移分档：只有有效击打/连锁清壶算“命中”，擦碰单独记，不再碰到就算
+  const tk = s.shotType === 'takeout' ? analyzeTakeout(s) : null;
+  if (tk && outcome !== 'fgz'){
+    if (tk.kind === 'effective' || tk.kind === 'chain') st.takeoutHits++;
+    if (tk.kind === 'chain') st.takeoutChains++;
+    if (tk.kind === 'graze') st.takeoutGrazes++;
+  }
+  // 三种投法分别评分（各 0..100、犯规为负）：标准不同，不再用同一把尺子硬比
+  const scored = scoreShotByType(s, outcome, d, rating, precise);
+  G.stats.shotLog.push({ end:G.end, seq:G.shotIdx + 1, team:s.team, type:s.shotType, outcome, dist:d,
+                         hit:!!s.hitStone, hitOpponent:!!s.hitOpponent, hitOwn:!!s.hitOwn, hits:G.shotHits,
+                         takeoutKind: tk ? tk.kind : null, oppDisp: tk ? tk.maxDisp : null,
+                         oppEffective: tk ? tk.effectiveCount : null, oppRemoved: tk ? tk.removedCount : null,
+                         power:s.power ?? null, quality:Math.round(scored.quality), qualityLabel:scored.label,
+                         rating: rating ? rating.txt : null });
+}
+function settleShot(){
+  const s = G.launched;
+  if (s && s.shotType === 'takeout') analyzeTakeout(s); // 先按真实位移定档并缓存，FGZ 复原守卫壶后不再重算
+  const isLastShot = G.shotIdx === G.turnOrder.length - 1;
+  let comboNow = 0, highlightFired = false;
+  // 自由守卫区保护（标准五壶）：本局双方合计前五壶把对方守卫壶撞出守卫区/出界 → 守卫壶复原、出壶作废
+  const fgzVictims = (s && fgzProtected() && G.preShotSnapshot)
+    ? G.preShotSnapshot.filter(o => o.wasFGZ && o.team !== s.team).map(o => {
+        const cur = G.stones.find(x => x.id === o.id);
+        return cur && (!cur.inPlay || !inFreeGuardZone(cur)) ? { snap:o, cur } : null;
+      }).filter(Boolean)
+    : [];
+  if (s && fgzVictims.length){
+    for (const { snap, cur } of fgzVictims){ cur.x = snap.x; cur.y = snap.y; cur.vx = 0; cur.vy = 0; cur.inPlay = true; }
+    s.inPlay = false; s.vx = s.vy = 0;
+    G.goldenCombo[s.team] = 0;
+    recordShotOutcome(s, 'fgz');
+    log('⚠️ 自由守卫区保护：本局双方合计前五壶不能撞出对方守卫壶——守卫壶已复原，本壶作废移除。');
+    banner('⚠️ 自由守卫区违规：守卫壶复原，出壶作废。本局前五壶先绕守卫、别硬拆！');
+  } else if (s && s.inPlay && !s.crossedHog && !s.hitStone){
+    G.goldenCombo[s.team] = 0; // 作废壶断连击
+    recordShotOutcome(s, 'hog');
+    s.inPlay = false;
+    log('⚠️ 壶没越过 Hog 线，作废移除。力量再大一点！');
+    banner('⚠️ 没过 Hog 线，壶被移除。下一壶加力！');
+  } else if (s && !s.inPlay){
+    G.goldenCombo[s.team] = 0; // 出界断连击
+    recordShotOutcome(s, 'out');
+  } else if (s && s.inPlay){
+    const d = Math.round(dist(s, HOUSE));
+    log(`${TEAM_NAME[s.team]}的壶停下，距圆心 ${d}px${inHouse(s) ? '（在 house 内）' : ''}。`);
+    // 黄金落点评级：按投掷类型给精度评级
+    let rating = null;
+    if (s.shotType === 'takeout'){
+      const leadNow = currentLead();
+      const tk = analyzeTakeout(s);   // 按对方壶实际位移评级：擦碰不算命中
+      rating = tk.kind === 'chain' ? { txt:`💥 连锁清壶！${tk.effectiveCount} 颗对方壶被撞走`, color:'#f59e0b', gold:true }
+        : tk.kind === 'effective' && leadNow && leadNow.team === s.team ? { txt:'💥 完美击打！清壶夺势', color:'#f59e0b', gold:true }
+        : tk.kind === 'effective' ? { txt: tk.removedCount ? '💥 有效击打！对方壶撞出界' : tk.leftHouseCount ? '💥 有效击打！对方壶撞出 house' : `💥 有效击打！对方壶移位 ${tk.maxDisp}px`, color:'#fb923c' }
+        : tk.kind === 'graze' ? { txt:`🫧 轻微擦碰：对方壶仅移位 ${tk.maxDisp}px，局面没变`, color:'#fcd34d' }
+        : s.hitOwn ? { txt:'💥 只撞到自己壶', color:'#fca5a5' } : { txt:'💨 击打落空', color:'#94a3b8' };
+    } else if (s.shotType === 'guard'){
+      const gd = Math.hypot(s.x - CX, s.y - (HOG_Y + 46));
+      rating = gd <= 34 ? { txt:'🛡️ 黄金守卫！正挡中线', color:'#f5b921', gold:true }
+        : gd <= 72 ? { txt:'🛡️ 精准守卫', color:'#fbbf24' }
+        : (s.y > TEE_Y && s.y < HOG_Y + 90) ? { txt:'🛡️ 守卫到位', color:'#a5d8f0' } : { txt:'守卫偏位', color:'#94a3b8' };
+    } else {
+      rating = d <= 18 ? { txt:'🏆 黄金落点！完美贴心', color:'#f5b921', gold:true }
+        : d <= 36 ? { txt:'⭐ 精准落点', color:'#fbbf24' }
+        : d <= 64 ? { txt:'✨ 优秀落点', color:'#7dd3fc' }
+        : d <= HOUSE.r ? { txt:'进圆落点', color:'#a5d8f0' } : { txt:'落点偏离', color:'#94a3b8' };
+    }
+    if (rating){
+      // 黄金落点连击 Combo：连续精准/黄金（不影响正式比分）
+      const precise = !!(rating.gold || /精准/.test(rating.txt));
+      if (precise){
+        comboNow = ++G.goldenCombo[s.team];
+        G.bestCombo = Math.max(G.bestCombo, comboNow);
+        if (comboNow >= 2){
+          rating.txt += ` 🔥COMBO×${comboNow}`;
+          G.comboFlash = { txt: `🔥 黄金连击 COMBO ×${comboNow}`, x: s.x, y: s.y, until: G.time + 2.6 };
+          spawnParticles(s.x, s.y, 30 + comboNow * 8, '#fb923c');
+          beep(880, .14, 'triangle', .09); setTimeout(() => beep(1175, .22, 'triangle', .09), 110);
+          log(`🔥 ${TEAM_NAME[s.team]}黄金连击 COMBO ×${comboNow}！（连击只播报，不影响比分）`);
+        }
+      } else G.goldenCombo[s.team] = 0;
+      // AI 记忆·玩家成效：金 Draw / 命中 Take-out / 精准 Guard 都会让 AI 更针对
+      if (s.team === RED){
+        if (s.shotType === 'draw' && rating.gold) G.aiMemory.goldDraws++;
+        if (s.shotType === 'takeout' && ['effective','chain'].includes(analyzeTakeout(s).kind)) G.aiMemory.takeoutHits++; // AI 记忆只认有效击打，擦碰不算
+        if (s.shotType === 'guard' && precise) G.aiMemory.guardsPlaced++;
+      }
+      recordShotOutcome(s, 'inPlay', d, rating, precise);
+      G.lastRating = { txt: rating.txt, color: rating.color, x: s.x, y: s.y, until: G.time + 2.4 };
+      log(`落点评级：${rating.txt}（距圆心 ${d}px）`);
+      banner(`${rating.txt} · ${TEAM_NAME[s.team]}距圆心 ${d}px`);
+      if (rating.gold){ G.goldenCount++; spawnParticles(s.x, s.y, 26, '#f5b921'); sfx.score(); }
+      // 名场面判定（结算时）：极限贴圆心 / 绝杀 / 三连黄金连击
+      const leadAfter = currentLead();
+      if (s.shotType === 'draw' && d <= 12){
+        triggerHighlight('🎬 名场面 · 极限贴圆心！', `${TEAM_NAME[s.team]}距圆心仅 ${d}px，几乎压住圆心！`, s.x, s.y);
+        highlightFired = true;
+      } else if (isLastShot && leadAfter && leadAfter.team === s.team &&
+                 (!G.preShotLead || G.preShotLead.team !== s.team || leadAfter.pts > G.preShotLead.pts)){
+        triggerHighlight('🎬 名场面 · 绝杀！', `最后一壶改写局势，${TEAM_NAME[s.team]}以 ${leadAfter.pts} 分拿下本局！`, s.x, s.y);
+        highlightFired = true;
+      } else if (comboNow >= 3){
+        triggerHighlight(`🎬 名场面 · 黄金连击 ×${comboNow}！`, `${TEAM_NAME[s.team]}手感火热，连续精准落点！`, s.x, s.y);
+        highlightFired = true;
+      }
+    }
+  }
+  const lead = currentLead();
+  if (lead) log(`当前暂领先：${TEAM_NAME[lead.team]} ${lead.pts} 分。`);
+  G.launched = null; G.sweepIntensity = 0; G.shotIdx++;
+  G.iceTemp = clamp(G.iceTemp + 0.55, 0, 12); // 每投冰温上升，后半局更滑
+  updateHUD();
+  const settleDelay = highlightFired || (G.highlight && G.time < G.highlight.until) ? 2300
+    : comboNow >= 2 ? 1900 : G.lastRating ? 1500 : 650; // 留出看评级/连击/名场面的时间
+  setTimeout(nextTurn, settleDelay);
+}
+
+/* ================= AI 对手 ================= */
+function aiShoot(){
+  if (G.phase !== 'aiThink') return;
+  const lead = currentLead();
+  const myLeft = shotsLeft(BLUE), redLeft = shotsLeft(RED);
+  const isLast = G.shotIdx === G.turnOrder.length - 1;
+  const late = myLeft <= 2;
+  const aiCanRemoveGuard = !fgzProtected(); // 与判罚同一套：本局双方合计前五壶保护期内 AI 不拆红队守卫，第六壶起才可拆
+  const byDist = (a,b)=>dist(a,HOUSE)-dist(b,HOUSE);
+  const redIn = liveStones().filter(s=>s.team===RED&&inHouse(s)).sort(byDist);
+  const blueIn = liveStones().filter(s=>s.team===BLUE&&inHouse(s)).sort(byDist);
+  // 排列分析：守卫壶（hog~tee 之间挡中线）、中线是否被堵、house 内聚集
+  const guards = liveStones().filter(s=>s.y>TEE_Y+42&&s.y<HOG_Y+30&&Math.abs(s.x-CX)<86); // 只算 house 前方的守卫壶
+  const redGuards = guards.filter(s=>s.team===RED), blueGuards = guards.filter(s=>s.team===BLUE);
+  const laneBlocked = guards.some(s=>Math.abs(s.x-CX)<44);
+  const cluster = redIn.length>=2 && Math.hypot(redIn[0].x-redIn[1].x, redIn[0].y-redIn[1].y)<86;
+  // Hammer 与比分风险：AI 有 hammer 可稳扎稳打；没 hammer 又落后/末局要冒险偷分
+  const aiHammer = G.hammer===BLUE;
+  const scoreDiff = G.scores.blue - G.scores.red;
+  const endsLeft = G.totalEnds - G.end;
+  const desperate = scoreDiff < 0 && endsLeft <= 1;          // 末局落后必须搏
+  const risk = clamp(0.5 + (aiHammer?-0.18:0.14) + (desperate?0.35:0) + (scoreDiff>1&&endsLeft<=1?-0.25:0), 0.1, 1);
+  // AI 战术记忆：玩家投掷偏好（≥3 投且某类占比 ≥45% 视为偏爱）
+  const mem = G.aiMemory;
+  let tendency = null, tendencyShare = 0;
+  if (mem.total >= 3){
+    for (const k of ['guard','draw','takeout']){
+      const share = (mem.shots[k] || 0) / mem.total;
+      if (share > tendencyShare){ tendencyShare = share; tendency = k; }
+    }
+    if (tendencyShare < 0.45) tendency = null;
+  }
+  mem.tendency = tendency;
+  const memNote = tendency
+    ? `AI 记住了：你 ${mem.total} 投里 ${mem.shots[tendency]} 次 ${SHOT_PRESET[tendency].label}（${Math.round(tendencyShare*100)}%）`
+    : '';
+  let type, target, powerFactor, reason;
+  const drawTarget = (spread=30)=>({ x: HOUSE.x + gauss()*spread, y: HOUSE.y + gauss()*24 });
+  const aroundGuard = ()=>{ // 绕开守卫壶从侧翼进圆
+    const g = redGuards[0]; const side = g && g.x>=CX ? -1 : 1;
+    return { x: HOUSE.x + side*(34+Math.random()*22), y: HOUSE.y + gauss()*20 };
+  };
+  if (tendency === 'draw' && redIn.length && lead && lead.team===RED && !isLast && !late){
+    // 玩家爱 Draw 占点：不等局末，提前 Take-out 清占点壶
+    type='takeout'; target=redIn[0]; powerFactor=1.42; mem.adaptations++;
+    reason = `${memNote}${mem.goldDraws ? '，还打出过黄金落点' : ''}——不等你再占点，提前 Take-out 清掉最近壶`;
+  } else if (tendency === 'draw' && lead && lead.team===BLUE && blueIn.length && !isLast && !laneBlocked){
+    type='guard'; target={ x: HOUSE.x + gauss()*12, y: HOG_Y+44 }; powerFactor=1.0; mem.adaptations++;
+    reason = `${memNote}——补 Guard 正封中线，堵你的 Draw 进圆线路`;
+  } else if (tendency === 'guard' && aiCanRemoveGuard && redGuards.length && laneBlocked && !isLast && Math.random() < 0.45 + risk * 0.4){ // FGZ 五壶保护期内 AI 不拆守卫，避免犯规作废
+    type='takeout'; target=redGuards.slice().sort((a,b)=>Math.abs(a.x-CX)-Math.abs(b.x-CX))[0]; powerFactor=1.34; mem.adaptations++;
+    reason = `${memNote}${mem.guardsPlaced ? '，守卫还放得很准' : ''}——不陪你绕，Take-out 直接拆守卫开路`;
+  } else if (tendency === 'takeout' && lead && lead.team===BLUE && blueIn.length && !isLast){
+    // 玩家爱 Take-out：分散贴边站位，不给一壶清两颗的聚集
+    const side = blueIn[0].x >= CX ? -1 : 1;
+    type='draw'; target={ x: HOUSE.x + side*(52+Math.random()*18), y: HOUSE.y + gauss()*26 }; powerFactor=1.0; mem.adaptations++;
+    reason = `${memNote}${mem.takeoutHits ? '，撞壶还很准' : ''}——Draw 分散贴边站位，不给你一壶清两颗的聚集`;
+  } else if (redIn.length && lead && lead.team===RED && (isLast || late || lead.pts>=2 || cluster)){
+    type='takeout';
+    target = cluster ? { x:(redIn[0].x+redIn[1].x)/2, y:(redIn[0].y+redIn[1].y)/2 } : redIn[0];
+    powerFactor = cluster ? 1.5 : 1.42;
+    reason = cluster ? `红队 ${redIn.length} 颗壶在 house 聚集（暂领先 ${lead.pts} 分），Take-out 打聚集中心一壶清两颗`
+      : isLast ? `最后一壶红队暂领先 ${lead.pts} 分，只能 Take-out 清掉最近壶搏翻盘`
+      : `红队暂领先 ${lead.pts} 分且${aiHammer?'我有 Hammer 兜底':'我没 Hammer 不能再等'}，Take-out 清壶`;
+  } else if (lead && lead.team===BLUE && blueIn.length && !isLast){
+    if (!laneBlocked && redLeft>=1){
+      type='guard'; target={ x: HOUSE.x + gauss()*18, y: HOG_Y+44 }; powerFactor=1.0;
+      reason = `蓝队暂领先 ${lead.pts} 分且中线敞开，补 Guard 封住红队${G.hammer===RED?'（握 Hammer）':''}的进圆线路保分`;
+    } else {
+      type='draw'; target=drawTarget(24); powerFactor=1.0;
+      reason = `蓝队暂领先 ${lead.pts} 分、中线已被守卫封住，再 Draw 一颗贴近圆心扩大优势`;
+    }
+  } else if (!redIn.length && !blueIn.length){
+    if (aiHammer && !late && Math.random()<0.55){
+      type='guard'; target={ x: HOUSE.x + gauss()*16, y: HOG_Y+42 }; powerFactor=1.0;
+      reason = '空 house 且 Hammer 在我手里，先放 Guard 占中线，逼红队先攻、保住后手价值';
+    } else {
+      type='draw'; target=drawTarget(26); powerFactor=1.0;
+      reason = aiHammer ? '空 house，Draw 先占圆心拿主动' : '空 house 且没 Hammer，必须 Draw 占点施压偷分';
+    }
+  } else if (redGuards.length && laneBlocked && (!lead || lead.team===RED)){
+    if (aiCanRemoveGuard && (late || desperate) && Math.random()<risk){ // 同上：FGZ 五壶保护期内不拆守卫
+      type='takeout'; target=redGuards.sort((a,b)=>Math.abs(a.x-CX)-Math.abs(b.x-CX))[0]; powerFactor=1.34;
+      reason = `红队守卫壶堵死中线，${desperate?'末局落后必须冒险':'局末没时间绕'}，Take-out 先拆守卫开路`;
+    } else {
+      type='draw'; target=aroundGuard(); powerFactor=1.0;
+      reason = '红队守卫壶挡住中线，Draw 绕守卫从侧翼弧线进圆，不硬撞';
+    }
+  } else if (redIn.length && Math.random() < risk){
+    type='takeout'; target=redIn[0]; powerFactor=1.38;
+    reason = `红壶占点（距心 ${Math.round(dist(redIn[0],HOUSE))}px），${aiHammer?'有 Hammer 兜底可以打':'没 Hammer 要主动破坏布局'}，Take-out 清掉`;
+  } else {
+    type='draw'; target = redGuards.length ? aroundGuard() : drawTarget(28); powerFactor=1.0;
+    reason = isLast ? '最后一壶，Draw 进圆抢分' : blueIn.length ? '再 Draw 一颗扩大 house 优势' : 'Draw 进 house 占点施压';
+  }
+  // 由目标反推角度与力量：先定旋转，再用与物理一致的模拟（含冰温/冰痕/弯曲）迭代补偿
+  const dx = target.x - LAUNCH.x, dy = LAUNCH.y - target.y;
+  const distance = Math.hypot(dx, dy);
+  let angle = Math.atan2(dx, dy);
+  const prof = SHOT_PROFILE[type];
+  const spin = target.x >= CX ? -1 : 1;   // 朝目标侧弯，补偿会把弧线算进去
+  const effFriction = 56 * G.ice.friction * (1 - G.iceTemp * 0.012) * prof.frictionMul;
+  const needSpeed = Math.sqrt(2 * effFriction * distance) * powerFactor / prof.speedMul;
+  let power = clamp((needSpeed - 120) / 2.6, 8, 100);
+  for (let iter = 0; iter < 3; iter++){
+    const land = simulateLanding(angle, power, spin, type);
+    angle += clamp((target.x - land.x) / Math.max(distance, 1), -0.07, 0.07); // 横向偏多少，瞄准角反补多少
+    power = clamp(power + clamp((land.y - target.y) / 10, -9, 9), 8, 100);    // 停短了加力、过头收力
+  }
+  const err = 1 / G.difficulty;           // 难度误差在补偿之后加入，高手更准
+  angle += gauss() * 0.011 * err;
+  power += gauss() * 3.2 * err;
+  if (tendency && !reason.includes('AI 记住了')) reason += `（${memNote}，我已把这点算进风险判断）`;
+  G.aiIntent = `🤖 AI 选择 ${SHOT_PRESET[type].label}：${reason}。`;
+  banner(G.aiIntent); log(G.aiIntent);
+  launchStone(BLUE, angle, power, spin, type);
+  // AI 会刷冰救壶（Draw 时更积极，且会朝圆心偏刷修正）
+  G.aiSweepUntil = performance.now() + (type === 'draw' ? 2600 : type === 'guard' ? 1500 : 700);
+}
+
+/* ================= 局结算 ================= */
+function startZamboni(after){
+  G.phase = 'zamboni'; G.zamboni = { t: 0 }; G.afterZamboni = after;
+  banner('🚜 刮冰机入场，横扫冰面切局…旧冰痕将被抹去大半。');
+  updateHUD();
+}
+function finishEnd(){
+  const hammerTeam = G.hammer;   // 先捕获本局 Hammer，下面得分后会改派给没得分方
+  const lead = currentLead();
+  const rec = { red: 0, blue: 0 };
+  let msg;
+  if (!lead){ msg = `第 ${G.end} 局空局（house 内无壶），双方不得分，Hammer 不变。`; }
+  else {
+    rec[lead.team] = lead.pts; G.scores[lead.team] += lead.pts;
+    msg = `第 ${G.end} 局：${TEAM_NAME[lead.team]} 得 ${lead.pts} 分！总比分 红 ${G.scores.red} : ${G.scores.blue} 蓝。`;
+    G.hammer = lead.team === RED ? BLUE : RED;   // 没得分方拿 Hammer
+    sfx.score();
+  }
+  if (G.stats){
+    G.stats[hammerTeam].hammerEnds++;
+    if (!lead) G.stats.blankEnds++;
+    else {
+      G.stats[lead.team].endsWon++;
+      if (lead.team === hammerTeam) G.stats[lead.team].hammerScored++;
+      else G.stats[lead.team].steals++;
+    }
+  }
+  G.endScores.push(rec); log(msg); updateHUD();
+  // 计分仪式：金圈逐颗亮出计分壶，停留片刻再刮冰切局/进赛后
+  G.scoringIds = lead ? lead.scoring.map(o => o.id) : [];
+  G.phase = 'endCeremony';
+  showCeremony(lead ? `${TEAM_NAME[lead.team]} +${lead.pts} 分` : '空局 · 无人得分',
+    lead ? `计分壶 ${lead.pts} 颗已用金圈标出 · 总比分 红 ${G.scores.red} : ${G.scores.blue} 蓝`
+         : `house 内无壶，Hammer 不变 · 总比分 红 ${G.scores.red} : ${G.scores.blue} 蓝`, 2.0);
+  banner(msg + (lead ? ' 金圈标出的就是计分壶。' : ''));
+  const proceed = () => {
+    G.scoringIds = [];
+    if (G.end >= G.totalEnds){ finishMatch(msg); return; }
+    G.end++;
+    startZamboni(() => showTacticModal(`🏁 ${msg}`, `下一局 Hammer 在${TEAM_NAME[G.hammer]}。冰况会重新变化，选一张战术卡应对新局势：`, false));
+  };
+  setTimeout(proceed, REDUCED_MOTION ? 350 : 1950);
+}
+function finishMatch(lastMsg){
+  G.phase = 'gameOver';
+  const win = G.scores.red === G.scores.blue ? '🤝 平局！势均力敌。'
+    : G.scores.red > G.scores.blue ? '🏆 你赢了！红队夺冠！' : '🤖 AI 获胜，下次用 Hammer 和刷冰扳回来！';
+  const stats = `本场名场面 ×${G.highlightCount}，最高黄金连击 ×${G.bestCombo}，AI 针对你的偏好调整了 ${G.aiMemory.adaptations} 次。`;
+  banner(`${lastMsg} ${win} ${stats}`);
+  log(win + ' ' + stats);
+  const coach = coachReview();
+  const rp = G.stats.red;
+  log(`📊 赛后教练报告：Draw 进圆率 ${pct(rp.drawInHouse, rp.shots.draw)}（${rp.drawInHouse}/${rp.shots.draw}）· Take-out 有效击打率 ${pct(rp.takeoutHits, rp.shots.takeout)}（有效 ${rp.takeoutHits} · 擦碰 ${rp.takeoutGrazes || 0} · 连锁 ${rp.takeoutChains || 0} / 共 ${rp.shots.takeout}）· Guard ${rp.shots.guard} 次 · 黄金评级 ${rp.golden} 次。`);
+  log(`🤖 AI 教练评级 ${coach.grade}：${coach.title}。${coach.focus}`);
+  startZamboni(() => showTacticModal(`🏆 比赛结束 红 ${G.scores.red} : ${G.scores.blue} 蓝`,
+    `${win} ${stats} 下面是赛后数据与 AI 教练点评。想再来一场？选一张战术卡开始新比赛（可先改局数/壶数/难度）：`, true, true));
+}
+
+/* ================= 赛后数据统计 + AI 教练 ================= */
+const pct = (a, b) => b > 0 ? Math.round(a / b * 100) + '%' : '—';
+const fmtDist = v => isFinite(v) ? Math.round(v) + 'px' : '—';
+function describeShot(e){
+  if (!e) return '—';
+  const out = e.outcome === 'fgz' ? '自由守卫区犯规作废' : e.outcome === 'hog' ? '没过 Hog 线作废'
+    : e.outcome === 'out' ? '滑出界外' : e.rating || '停稳';
+  const tkTxt = e.type !== 'takeout' || !e.takeoutKind ? ''
+    : e.takeoutKind === 'chain' ? `，连锁清壶 ${e.oppEffective} 颗（对方最大移位 ${e.oppDisp}px）`
+    : e.takeoutKind === 'effective' ? `，有效击打（对方移位 ${e.oppDisp}px${e.oppRemoved ? '，撞出界' : ''}）`
+    : e.takeoutKind === 'graze' ? `，轻微擦碰（对方仅移位 ${e.oppDisp}px）` : '，未撞到对方壶';
+  return `第 ${e.end} 局第 ${e.seq} 投 ${SHOT_PRESET[e.type].label}（力量 ${e.power ?? '—'}）：${out}` +
+    (e.dist !== null && e.outcome === 'inPlay' ? `，距圆心 ${e.dist}px` : '') + tkTxt +
+    (e.hits > 1 ? `，${e.hits} 连撞` : e.hit && e.type !== 'takeout' ? '，命中碰撞' : '');
+}
+function bestWorstShots(team = RED){
+  const logArr = (G.stats ? G.stats.shotLog : []).filter(e => e.team === team);
+  if (!logArr.length) return { best: null, worst: null, byType: {} };
+  const sorted = logArr.slice().sort((a, b) => b.quality - a.quality);
+  const byType = {};   // 三种投法分别评最佳/最差与均分，避免跨投法硬比
+  for (const type of ['guard','draw','takeout']){
+    const arr = logArr.filter(e => e.type === type);
+    if (!arr.length) continue;
+    const ss = arr.slice().sort((a, b) => b.quality - a.quality);
+    byType[type] = { best:ss[0], worst:ss[ss.length - 1], count:arr.length,
+                     avg: Math.round(arr.reduce((sum, e) => sum + e.quality, 0) / arr.length) };
+  }
+  return { best: sorted[0], worst: sorted[sorted.length - 1], byType };
+}
+function coachReview(){
+  const st = G.stats || freshMatchStats(), r = st.red, b = st.blue;
+  const drawRate = r.shots.draw ? r.drawInHouse / r.shots.draw : null;
+  const avgDraw = r.drawDistCount ? r.drawDistSum / r.drawDistCount : null;
+  const hitRate = r.shots.takeout ? r.takeoutHits / r.shots.takeout : null;
+  const errors = r.hog + r.out + r.fgz;
+  const errRate = r.total ? errors / r.total : 0;
+  const topType = ['guard','draw','takeout'].sort((x,y) => r.shots[y] - r.shots[x])[0];
+  const topShare = r.total ? r.shots[topType] / r.total : 0;
+  const hammerRate = r.hammerEnds ? r.hammerScored / r.hammerEnds : null;
+  const won = G.scores.red > G.scores.blue, tied = G.scores.red === G.scores.blue;
+  let score = (won ? 34 : tied ? 22 : 10)
+    + (drawRate === null ? 10 : drawRate * 26)
+    + (hitRate === null ? 8 : hitRate * 16)
+    + clamp(14 - errRate * 42, 0, 14)
+    + clamp(r.golden * 3 + G.bestCombo * 2, 0, 10);
+  const grade = score >= 82 ? 'S' : score >= 68 ? 'A' : score >= 52 ? 'B' : 'C';
+  const title = won ? '拿下比赛，执行力在线' : tied ? '势均力敌，差一壶定胜负' : '这场输在细节，数据里有答案';
+  const points = [];
+  if (drawRate !== null) points.push(drawRate >= .6
+    ? `🎯 Draw 是你的得分武器：${r.shots.draw} 次进圆 ${r.drawInHouse} 次（${pct(r.drawInHouse, r.shots.draw)}），平均距圆心 ${avgDraw === null ? '—' : Math.round(avgDraw) + 'px'}，最近一壶 ${fmtDist(r.bestDist)}。`
+    : `🎯 Draw 进圆率只有 ${pct(r.drawInHouse, r.shots.draw)}（${r.drawInHouse}/${r.shots.draw}），平均距圆心 ${avgDraw === null ? '—' : Math.round(avgDraw) + 'px'}——多半是力量档位没跟上冰温，后半局记得收力。`);
+  if (hitRate !== null) points.push(hitRate >= .6
+    ? `💥 Take-out 很果断：${r.shots.takeout} 次里有效击打 ${r.takeoutHits} 次（${pct(r.takeoutHits, r.shots.takeout)}，含连锁清壶 ${r.takeoutChains || 0} 次、擦碰 ${r.takeoutGrazes || 0} 次），全场最大碰撞冲量 ${Math.round(st.maxImpact)}，清壶节奏压住了 AI。`
+    : `💥 Take-out 有效击打率 ${pct(r.takeoutHits, r.shots.takeout)}（有效 ${r.takeoutHits} · 擦碰 ${r.takeoutGrazes || 0} · 连锁 ${r.takeoutChains || 0} / 共 ${r.shots.takeout}）偏低：擦碰不算清壶，出手前先看预测线尾段，正面撞上才撞得走，旋转方向别和目标侧打架。`);
+  if (r.shots.guard) points.push(`🛡️ Guard 共 ${r.shots.guard} 次、精准/黄金落点累计 ${r.precise} 次。${r.fgz ? `但有 ${r.fgz} 次自由守卫区犯规被判作废，本局前五壶先绕守卫别硬拆。` : '守卫区规则执行干净，没有犯规作废。'}`);
+  points.push(errors === 0
+    ? `✅ 失误控制满分：全场 ${r.total} 投零 Hog 作废、零出界、零犯规，这是赢球的底盘。`
+    : `⚠️ 失误共 ${errors} 次（Hog 作废 ${r.hog} · 出界 ${r.out} · 守卫区犯规 ${r.fgz}），占总投壶 ${pct(errors, r.total)}——每一壶作废都等于白送 AI 一次布局机会。`);
+  if (hammerRate !== null) points.push(`🔨 你握 Hammer 共 ${r.hammerEnds} 局，转化得分 ${r.hammerScored} 局（${pct(r.hammerScored, r.hammerEnds)}）；偷分 ${r.steals} 局，被 AI 偷分 ${b.steals} 局。${hammerRate < .5 ? 'Hammer 局别太早清壶，最后一壶的价值要留到最后。' : '后手价值利用得不错。'}`);
+  if (r.total >= 4 && topShare >= .5) points.push(`🧠 你的打法偏好很明显：${SHOT_PRESET[topType].label} 占 ${pct(r.shots[topType], r.total)}，AI 战术记忆已针对调整 ${G.aiMemory.adaptations} 次。下一场混入另一种投法打乱它的预测。`);
+  const bw = bestWorstShots(RED);
+  if (bw.best) points.push(`🌟 全场最佳一投（综合表现参考）——${describeShot(bw.best)}。不同投法评分标准不同，此项仅作综合参考；把这一投的力量档位记住，它就是你校准冰况的锚点。`);
+  if (bw.worst && bw.worst !== bw.best) points.push(`🕳️ 全场最差一投（综合表现参考）——${describeShot(bw.worst)}。不同投法不完全可横向比较，复盘先看这一投：是力量、旋转还是出手时机的问题？`);
+  const typeAvgs = ['guard','draw','takeout'].filter(t => bw.byType && bw.byType[t])
+    .map(t => `${SHOT_PRESET[t].label} 均分 ${bw.byType[t].avg}（${bw.byType[t].count} 投）`);
+  if (typeAvgs.length) points.push(`📐 分投法评分（各按自己的标准）：${typeAvgs.join(' · ')}。哪类均分最低，下一场就先练哪类。`);
+  if (st.sweepSeconds > 0.5) points.push(`🧹 刷冰投入 ${st.sweepSeconds.toFixed(1)} 秒（按强度折算），节奏连击最高 ×${st.rhythmBest}。${st.rhythmBest >= 5 ? '节奏刷冰已经有手感了，继续用 A/D 偏刷修正弧线。' : '节奏连击还不高，交替按键间隔稳在约 260ms 效率最高。'}`);
+  const focus = errors >= 2 ? '下一场训练重点：先把失误压到 0——每壶出手前默念 Hog 线与守卫区，再谈进攻。'
+    : drawRate !== null && drawRate < .5 ? '下一场训练重点：Draw 力量校准——同一冰况先记一壶落点，后续按冰温漂移逐壶收力。'
+    : hitRate !== null && hitRate < .5 ? '下一场训练重点：Take-out 瞄准——目标壶在哪侧，旋转就朝哪侧弯，力量给足别犹豫。'
+    : topShare >= .5 && r.total >= 4 ? '下一场训练重点：打法多样性——每局至少换一次投法，让 AI 的战术记忆失效。'
+    : '下一场训练重点：冲击黄金连击——连续精准落点触发 COMBO，把手感保持到决胜壶。';
+  return { grade, title, points, focus };
+}
+function buildPostMatchHTML(){
+  const st = G.stats || freshMatchStats(), r = st.red, b = st.blue, coach = coachReview();
+  const row = (label, rv, bv) => `<tr><td>${label}</td><td class="team-red">${rv}</td><td class="team-blue">${bv}</td></tr>`;
+  const mix = t => `G${t.shots.guard} · D${t.shots.draw} · T${t.shots.takeout}`;
+  const avg = t => t.drawDistCount ? Math.round(t.drawDistSum / t.drawDistCount) + 'px' : '—';
+  const errs = t => t.hog + t.out + t.fgz;
+  return `
+  <div class="post-grid">
+    <div class="post-card"><div class="v">${coach.grade}</div><div class="k">AI 教练综合评级</div></div>
+    <div class="post-card"><div class="v">${G.highlightCount}</div><div class="k">名场面次数</div></div>
+    <div class="post-card"><div class="v">×${G.bestCombo}</div><div class="k">最高黄金连击</div></div>
+    <div class="post-card"><div class="v">${st.collisions}</div><div class="k">有效碰撞（最长 ${st.maxChain} 连撞）</div></div>
+  </div>
+  <table class="post-table">
+    <tr><th>赛后数据</th><th class="team-red">🔴 你</th><th class="team-blue">🔵 AI</th></tr>
+    ${row('投壶构成 Guard·Draw·Take-out', mix(r), mix(b))}
+    ${row('Draw 进圆率', pct(r.drawInHouse, r.shots.draw) + `（${r.drawInHouse}/${r.shots.draw}）`, pct(b.drawInHouse, b.shots.draw) + `（${b.drawInHouse}/${b.shots.draw}）`)}
+    ${row('Draw 平均距圆心 / 最近一壶', avg(r) + ' / ' + fmtDist(r.bestDist), avg(b) + ' / ' + fmtDist(b.bestDist))}
+    ${row('Take-out 有效击打率（有效·擦碰·连锁）', pct(r.takeoutHits, r.shots.takeout) + `（${r.takeoutHits}·${r.takeoutGrazes || 0}·${r.takeoutChains || 0}/${r.shots.takeout}）`, pct(b.takeoutHits, b.shots.takeout) + `（${b.takeoutHits}·${b.takeoutGrazes || 0}·${b.takeoutChains || 0}/${b.shots.takeout}）`)}
+    ${row('精准落点 / 黄金落点', r.precise + ' / ' + r.golden, b.precise + ' / ' + b.golden)}
+    ${row('失误（Hog·出界·犯规）', `${errs(r)}（${r.hog}·${r.out}·${r.fgz}）`, `${errs(b)}（${b.hog}·${b.out}·${b.fgz}）`)}
+    ${row('赢局 / 偷分局', r.endsWon + ' / ' + r.steals, b.endsWon + ' / ' + b.steals)}
+    ${row('Hammer 转化率', pct(r.hammerScored, r.hammerEnds) + `（${r.hammerScored}/${r.hammerEnds}）`, pct(b.hammerScored, b.hammerEnds) + `（${b.hammerScored}/${b.hammerEnds}）`)}
+  </table>
+  ${(() => { const bw = bestWorstShots(RED);
+    const mine = st.shotLog.filter(e => e.team === RED);
+    const typeCards = ['guard','draw','takeout'].filter(t => bw.byType && bw.byType[t]).map(t =>
+      `<div class="replay-card"><b>${SHOT_PRESET[t].label} 最佳（均分 ${bw.byType[t].avg}）</b>${describeShot(bw.byType[t].best)} <span style="color:var(--muted)">${bw.byType[t].best.qualityLabel || ''} ${bw.byType[t].best.quality}</span></div>`).join('');
+    return `<div class="replay-grid">
+      <div class="replay-card best"><b>🌟 全场最佳一投（综合表现参考）</b>${describeShot(bw.best)}<span style="color:var(--muted)">不同投法评分标准不同，仅作综合参考</span></div>
+      <div class="replay-card worst"><b>🕳️ 全场最差一投（综合表现参考）</b>${describeShot(bw.worst)}<span style="color:var(--muted)">不同投法不完全可横向比较</span></div>
+      ${typeCards}
+    </div>
+    <div class="shot-timeline"><b>🎞️ 你的逐投复盘（${mine.length} 投）</b><ol>${
+      mine.map(e => `<li>${describeShot(e)} <span style="color:var(--muted)">${e.qualityLabel || '质量'} ${e.quality}</span></li>`).join('') || '<li>暂无记录</li>'
+    }</ol></div>`; })()}
+  <div class="coach">
+    <h3>🤖 AI 赛后教练 · ${coach.grade} 级 — ${coach.title}</h3>
+    <ul>${coach.points.map(x => `<li>${x}</li>`).join('')}</ul>
+    <p class="focus">📌 ${coach.focus}</p>
+  </div>`;
+}
+
+/* ================= 战术卡弹窗 ================= */
+function showTacticModal(title, text, isNewMatch, showPost = false){
+  G.phase = 'tactic';
+  $('modalTitle').textContent = title;
+  $('modalText').textContent = text;
+  const post = $('postMatch');
+  post.innerHTML = showPost ? buildPostMatchHTML() : '';
+  post.classList.toggle('hidden', !showPost);
+  document.querySelector('.modal').classList.toggle('wide', !!showPost);
+  $('settingsRow').style.display = isNewMatch ? 'flex' : 'none';
+  const box = $('tacticCards');
+  // 静态兜底：HTML 里已写死三张战术卡，预览器不跑 JS 时也不空白；
+  // JS 运行时优先复用静态卡片绑事件，仅在卡片缺失/数量不对时才重建。
+  let cards = Array.from(box.querySelectorAll('.card'));
+  if (cards.length !== TACTICS.length){
+    box.innerHTML = '';
+    cards = TACTICS.map(t => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'card';
+      b.innerHTML = `<div class="ico">${t.ico}</div><h3>${t.name}</h3><p>${t.desc}</p>`;
+      box.appendChild(b);
+      return b;
+    });
+  }
+  cards.forEach((b, i) => {
+    const t = TACTICS[i];
+    b.onclick = () => {
+      G.tactic = t;
+      $('overlay').classList.add('hidden');
+      if (isNewMatch) startMatch();
+      log(`你选择战术卡：${t.name}。`);
+      startEnd();
+    };
+  });
+  $('overlay').classList.remove('hidden');
+  updateHUD();
+}
+
+/* ================= 轨迹模拟（预测线与 AI 补偿共用） ================= */
+/* 与 physics() 同口径：含冰温漂移、冰痕记忆、投掷画像与 Guard 末段刹车；不含刷冰与碰撞 */
+function simulatePath(angle, power, spin, shotType, collectPts, applyTactic = true){
+  const prof = SHOT_PROFILE[shotType] || SHOT_PROFILE.draw;
+  const speed = (120 + power * 2.6) * prof.speedMul * (applyTactic && G.tactic ? G.tactic.power : 1);
+  let x = LAUNCH.x, y = LAUNCH.y, vx = Math.sin(angle) * speed, vy = -Math.cos(angle) * speed;
+  const pts = collectPts ? [{ x, y }] : null;
+  const dt = 1 / 30;
+  for (let i = 0; i < 1200; i++){           // 一直模拟到真正停下，不再半途截断
+    const sp = Math.hypot(vx, vy); if (sp < 4) break;
+    const memory = sampleIce(x, y);         // 冰痕越深摩擦越小、弯曲越明显
+    const curl = spin * Math.exp(-i * dt * 0.10) * 15 * G.ice.curl * prof.curlMul * (1 + memory * 0.28) * clamp(1 - sp / 340, 0, 1);
+    const px = -vy / sp, py = vx / sp;
+    vx += px * curl * dt; vy += py * curl * dt;
+    let fr = 56 * G.ice.friction * (1 - G.iceTemp * 0.012) * prof.frictionMul * (1 - memory * 0.38);
+    if (prof.brakeBelow && sp < prof.brakeBelow) fr *= prof.brakeMul;
+    const nsp = Math.max(0, sp - fr * dt);
+    vx *= nsp / sp; vy *= nsp / sp; x += vx * dt; y += vy * dt;
+    if (pts && i % 3 === 0) pts.push({ x, y });
+    if (y < ICE.top - 20 || x < ICE.x - 30 || x > ICE.x + ICE.w + 30) break;
+  }
+  if (pts) pts.push({ x, y });              // 末点即预测停点
+  return { x, y, pts };
+}
+function simulateLanding(angle, power, spin, shotType){
+  const r = simulatePath(angle, power, spin, shotType, false, false); // AI 不吃玩家战术卡力量加成
+  return { x: r.x, y: r.y };
+}
+function predictPath(){
+  const sim = simulatePath(G.aim * 0.0016, G.power, G.spin, G.shotType, true);
+  const pts = sim.pts, landing = { x: sim.x, y: sim.y };
+  // 精准控线（guide>1）显示完整虚线+落点圈；其他战术卡只显示前 65%，保留控点悬念
+  const full = !!(G.tactic && G.tactic.guide > 1);
+  // 碰撞风险：预测线路首次进入某颗壶的碰撞半径处（虚线本身不模拟碰撞后轨迹）
+  let risk = null;
+  for (let i = 2; i < pts.length && !risk; i++){
+    for (const o of liveStones()){
+      if (Math.hypot(pts[i].x - o.x, pts[i].y - o.y) < STONE_R * 2){
+        const headOn = Math.hypot(pts[i].x - o.x, pts[i].y - o.y) < STONE_R * 0.9;
+        risk = { stone: o, x: pts[i].x, y: pts[i].y, headOn,
+                 fgz: o.team !== RED && fgzProtected() && inFreeGuardZone(o) };
+        break;
+      }
+    }
+  }
+  // 预计落点区（无碰撞假设）
+  const dHouse = Math.round(Math.hypot(landing.x - CX, landing.y - HOUSE.y));
+  const zone = landing.y > HOG_Y ? '⚠️ 预计停在 Hog 线前（作废风险）'
+    : landing.y < BACK_Y ? '⚠️ 预计冲过 Back 线（出界风险）'
+    : Math.abs(landing.x - CX) > ICE.w / 2 ? '⚠️ 预计滑出边线'
+    : dHouse <= 36 ? '🎯 预计落入圆心区' : dHouse <= HOUSE.r ? '预计落入 house'
+    : landing.y > TEE_Y && landing.y < HOG_Y + 60 ? '预计停在守卫区' : '预计停在 house 外';
+  // 战术建议（只提示，不替玩家决定）
+  let advice, level = 'good';
+  if (risk && risk.fgz){ advice = '⚠️ 碰撞风险：线路会撞上受自由守卫区保护的蓝壶——本局双方合计前五壶内撞出它会被判作废，先绕开或改 Draw。'; level = 'warn'; }
+  else if (risk && risk.stone.team === RED && G.shotType !== 'takeout'){ advice = '⚠️ 碰撞风险：线路会碰到自己的红壶，可能把占点壶撞走；微调瞄准或换旋转方向。'; level = 'warn'; }
+  else if (risk && risk.stone.team === BLUE && G.shotType === 'takeout'){ advice = risk.headOn ? '💥 线路正对蓝壶，正面击打有望清壶；力量给足，刷冰别把弧线带偏。' : '💥 线路擦碰蓝壶，偏心碰撞会让两壶分向两侧，留意自己壶的去向。'; }
+  else if (risk){ advice = '⚠️ 线路中段会发生碰撞，虚线之后的实际落点将改变；想绕开就调整瞄准角/旋转。'; level = 'warn'; }
+  else if (zone.startsWith('⚠️')){ advice = zone + '——调整力量档位再出手。'; level = 'warn'; }
+  else advice = `${zone}（距圆心约 ${dHouse}px，未刷冰估算）。滑行中刷冰还能把落点再往前送、压弯曲。`;
+  return { pts: full ? pts : pts.slice(0, Math.max(2, Math.ceil(pts.length * 0.65))), full, landing, risk, zone, advice, level };
+}
+function updateTacticalHint(pred){
+  const el = $('tacticalHint'); if (!el) return;
+  const txt = G.phase === 'aiming' && pred ? '🧭 ' + pred.advice
+    : G.phase === 'moving' ? '🧹 刷冰反馈：金色轨迹越亮刷得越猛，箭头方向是偏刷改线方向；冰痕会留给后续壶利用。'
+    : '🧭 战术预测：轮到你时显示预计落点区与碰撞风险。';
+  if (txt !== G.hintCache){ G.hintCache = txt; el.textContent = txt;
+    el.className = G.phase === 'aiming' && pred ? pred.level : ''; }
+}
+
+/* ================= 绘制 ================= */
+function drawStone(s){
+  ctx.save();
+  ctx.shadowColor = 'rgba(20,50,80,.35)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 4;
+  const g = ctx.createRadialGradient(s.x - 6, s.y - 7, 3, s.x, s.y, STONE_R);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(.55, '#cfdbe6'); g.addColorStop(1, '#8fa6ba');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(s.x, s.y, STONE_R, 0, 6.29); ctx.fill();
+  ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.strokeStyle = '#5f7d99'; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.beginPath(); ctx.arc(s.x, s.y, STONE_R - 5.5, 0, 6.29);
+  ctx.strokeStyle = 'rgba(95,125,153,.55)'; ctx.lineWidth = 2; ctx.stroke();
+  // 把手
+  ctx.translate(s.x, s.y); ctx.rotate(s.angle);
+  ctx.fillStyle = TEAM_COLOR[s.team];
+  ctx.beginPath(); ctx.roundRect(-11, -4.5, 22, 9, 4.5); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.85)';
+  ctx.beginPath(); ctx.roundRect(-11, -4.5, 22, 3.4, 2); ctx.fill();
+  ctx.restore();
+}
+function draw(){
+  ctx.clearRect(0, 0, W, H);
+  ctx.save();
+  if (G.shake > .2){ ctx.translate(gauss() * G.shake, gauss() * G.shake); G.shake *= .82; }
+  // 背景看台
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#0a2e3f'); bg.addColorStop(1, '#0d4258'); // 蓝图深青底
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(125,211,252,.35)';
+  for (let i = 0; i < 46; i++){ const x = (i * 173) % W, y = (i * 97) % H; ctx.beginPath(); ctx.arc(x, y, 2.2, 0, 6.29); ctx.fill(); }
+  ctx.fillStyle = '#e0f2fe'; ctx.font = '700 21px sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText('🥌 CURLING TACTICS', 36, 52);
+  ctx.font = '14px sans-serif'; ctx.fillStyle = '#a5d8f0';
+  ctx.fillText(`第 ${G.end} 局 / 共 ${G.totalEnds} 局`, 36, 78);
+  ctx.fillText(`Hammer 🔨 ${TEAM_NAME[G.hammer]}`, 36, 100);
+  ctx.fillText(G.ice.label, 36, 122);
+  if (G.tactic) ctx.fillText(`战术卡：${G.tactic.ico} ${G.tactic.name}`, 36, 144);
+  ctx.textAlign = 'right';
+  ctx.font = '800 30px sans-serif';
+  ctx.fillStyle = TEAM_COLOR.red; ctx.fillText(`红 ${G.scores.red}`, W - 36, 56);
+  ctx.fillStyle = TEAM_COLOR.blue; ctx.fillText(`蓝 ${G.scores.blue}`, W - 36, 94);
+  ctx.font = '14px sans-serif'; ctx.fillStyle = '#a5d8f0';
+  const lead = currentLead();
+  ctx.fillText(lead ? `本局暂领先：${TEAM_NAME[lead.team]} ${lead.pts} 分` : '本局暂无得分壶', W - 36, 120);
+  ctx.textAlign = 'left';
+
+  // 冰道
+  const ig = ctx.createLinearGradient(ICE.x, 0, ICE.x + ICE.w, 0);
+  const warm = clamp(G.iceTemp / 12, 0, 1);
+  ig.addColorStop(0, '#123f57'); ig.addColorStop(.5, warm > .5 ? '#1d4a5e' : '#16455f'); ig.addColorStop(1, '#10384e');
+  ctx.fillStyle = ig;
+  ctx.beginPath(); ctx.roundRect(ICE.x, ICE.top, ICE.w, ICE.bottom - ICE.top, 18); ctx.fill();
+  ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 2.5; ctx.stroke();
+  // 蓝图网格 + 等高线 + 冰痕热力图
+  ctx.strokeStyle = 'rgba(125,211,252,.16)'; ctx.lineWidth = 1;
+  for (let y = ICE.top + 20; y < ICE.bottom; y += 20){ ctx.beginPath(); ctx.moveTo(ICE.x + 4, y); ctx.lineTo(ICE.x + ICE.w - 4, y); ctx.stroke(); }
+  for (let x = ICE.x + 20; x < ICE.x + ICE.w; x += 20){ ctx.beginPath(); ctx.moveTo(x, ICE.top + 4); ctx.lineTo(x, ICE.bottom - 4); ctx.stroke(); }
+  for (let r = 0; r < GRID_ROWS; r++) for (let c = 0; c < GRID_COLS; c++){
+    const v = G.iceGrid[r * GRID_COLS + c] || 0;
+    if (v > 0.06){ ctx.fillStyle = `rgba(251,146,60,${v * 0.42})`;
+      ctx.fillRect(ICE.x + c * G.gridCell + 1, ICE.top + r * G.gridCell + 1, G.gridCell - 2, G.gridCell - 2); }
+  }
+  ctx.strokeStyle = 'rgba(125,211,252,.35)'; ctx.setLineDash([4,5]);
+  for (const rr of [120, 148, 178]){ ctx.beginPath(); ctx.arc(HOUSE.x, HOUSE.y, rr, 0, 6.29); ctx.stroke(); }
+  ctx.setLineDash([]);
+  if (warm > 0.05){ ctx.fillStyle = `rgba(251,146,60,${warm * 0.07})`;
+    ctx.beginPath(); ctx.roundRect(ICE.x, ICE.top, ICE.w, ICE.bottom - ICE.top, 18); ctx.fill(); }
+  // 中线
+  ctx.strokeStyle = 'rgba(37,99,235,.4)'; ctx.lineWidth = 2; ctx.setLineDash([7, 7]);
+  ctx.beginPath(); ctx.moveTo(CX, ICE.top + 6); ctx.lineTo(CX, ICE.bottom - 6); ctx.stroke(); ctx.setLineDash([]);
+  // 自由守卫区
+  ctx.fillStyle = 'rgba(245,185,33,.10)';
+  ctx.fillRect(ICE.x + 4, TEE_Y, ICE.w - 8, HOG_Y - TEE_Y);
+  ctx.fillStyle = 'rgba(253,224,171,.9)'; ctx.font = '12px sans-serif';
+  ctx.fillText('自由守卫区 Free Guard Zone（本局前五壶保护）', ICE.x + 12, HOG_Y - 8);
+  // House 同心圆
+  const rings = [[HOUSE.r, 'rgba(37,99,235,.85)'], [64, 'rgba(224,242,254,.92)'], [36, 'rgba(217,58,58,.92)'], [15, '#ffffff']];
+  for (const [r, c] of rings){ ctx.fillStyle = c; ctx.beginPath(); ctx.arc(HOUSE.x, HOUSE.y, r, 0, 6.29); ctx.fill(); }
+  ctx.strokeStyle = 'rgba(16,36,62,.35)'; ctx.lineWidth = 1.4;
+  for (const [r] of rings){ ctx.beginPath(); ctx.arc(HOUSE.x, HOUSE.y, r, 0, 6.29); ctx.stroke(); }
+  // 线：back / tee / hog
+  const line = (y, color, label) => {
+    ctx.strokeStyle = color; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(ICE.x + 4, y); ctx.lineTo(ICE.x + ICE.w - 4, y); ctx.stroke();
+    ctx.fillStyle = color; ctx.font = '700 12px sans-serif'; ctx.fillText(label, ICE.x + ICE.w + 10, y + 4);
+  };
+  line(BACK_Y, '#c4b5fd', 'Back 线');
+  line(TEE_Y, '#cbd5e1', 'Tee 线');
+  line(HOG_Y, '#d93a3a', 'Hog 线（必须越过）');
+  line(FAR_HOG_Y, 'rgba(217,58,58,.45)', 'Hog 线');
+  // 踏板 hack
+  ctx.fillStyle = '#7dd3fc';
+  ctx.beginPath(); ctx.roundRect(CX - 34, LAUNCH.y + 26, 68, 10, 5); ctx.fill();
+  ctx.font = '12px sans-serif'; ctx.fillStyle = '#a5d8f0'; ctx.fillText('踏板 Hack', CX + 44, LAUNCH.y + 35);
+
+  // 刷冰车道（冰面记忆）：发光丝带，颜色区分偏刷方向
+  if (G.sweepLanes.length > 1){
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (let i = 1; i < G.sweepLanes.length; i++){
+      const a = G.sweepLanes[i - 1], b = G.sweepLanes[i];
+      if (Math.hypot(b.x - a.x, b.y - a.y) > 60) continue;
+      const inten = b.intensity ?? .5;
+      ctx.strokeStyle = b.side < 0 ? `rgba(125,211,252,${.16 + inten * .3})`
+        : b.side > 0 ? `rgba(251,146,60,${.16 + inten * .3})` : `rgba(253,230,138,${.12 + inten * .26})`;
+      ctx.lineWidth = 7 + inten * 13;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+  }
+  for (const m of G.brushMarks){
+    ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(m.a + Math.PI / 2);
+    const inten = m.intensity ?? .5;
+    ctx.fillStyle = m.side < 0 ? `rgba(125,211,252,${(.3 + inten * .45) * m.life})`
+      : m.side > 0 ? `rgba(251,146,60,${(.3 + inten * .45) * m.life})`
+      : `rgba(251,191,36,${(.28 + inten * .4) * m.life})`;
+    const wdt = 20 + inten * 16;
+    ctx.beginPath(); ctx.roundRect(-wdt / 2, -3, wdt, 6, 3); ctx.fill(); ctx.restore();
+  }
+  // 出手壶轨迹
+  if (G.launched && G.launched.trail.length > 1){
+    ctx.strokeStyle = TEAM_COLOR[G.launched.team] + '55'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(G.launched.trail[0].x, G.launched.trail[0].y);
+    for (const p of G.launched.trail) ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+  }
+  // 预测虚线 + 待发壶
+  if (G.phase === 'aiming'){
+    const pred = predictPath(); G.prediction = pred;
+    const { pts, full } = pred;
+    pts.forEach((p, i) => {
+      // 非精准卡虚线尾部渐淡，暗示后段需靠手感读冰
+      const fade = full ? 0.92 : 0.92 - 0.55 * (pts.length > 1 ? i / (pts.length - 1) : 0);
+      ctx.fillStyle = `rgba(252,165,165,${fade})`;
+      ctx.beginPath(); ctx.arc(p.x, p.y, i % 2 ? 3 : 4.2, 0, 6.29); ctx.fill();
+    });
+    if (pts.length && full){
+      const e = pts[pts.length - 1];
+      ctx.strokeStyle = 'rgba(252,165,165,.95)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(e.x, e.y, STONE_R, 0, 6.29); ctx.stroke();
+      ctx.fillStyle = '#fca5a5'; ctx.font = '700 13px sans-serif';
+      ctx.fillText('预测落点（未刷冰）', e.x + 22, e.y + 4);
+    } else if (pts.length){
+      const e = pts[pts.length - 1];
+      ctx.fillStyle = 'rgba(252,165,165,.75)'; ctx.font = '700 12px sans-serif';
+      ctx.fillText('后段靠手感…（精准控线看完整落点）', e.x + 14, e.y + 4);
+      const L = pred.landing;
+      ctx.strokeStyle = 'rgba(252,165,165,.4)'; ctx.setLineDash([5, 5]); ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.ellipse(L.x, L.y, STONE_R + 22, STONE_R + 13, 0, 0, 6.29); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(252,165,165,.65)';
+      ctx.fillText('预计落点区', L.x + STONE_R + 26, L.y + 4);
+    }
+    if (pred.risk){
+      const r = pred.risk, pulse = 1 + Math.sin(G.time * 8) * 0.1;
+      ctx.strokeStyle = r.fgz ? '#f87171' : '#fbbf24'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(r.stone.x, r.stone.y, (STONE_R + 7) * pulse, 0, 6.29); ctx.stroke();
+      ctx.font = '800 15px sans-serif'; ctx.fillStyle = r.fgz ? '#fca5a5' : '#fde68a';
+      ctx.fillText(r.fgz ? '⚠ 守卫区保护' : '⚠ 碰撞点', r.stone.x + STONE_R + 12, r.stone.y - 12);
+      const away = r.x <= r.stone.x ? -1 : 1;
+      ctx.strokeStyle = 'rgba(253,230,138,.8)'; ctx.lineWidth = 2.4; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(r.x, r.y);
+      ctx.lineTo(r.x + away * 44, r.y - 52); ctx.stroke(); ctx.setLineDash([]);
+    }
+    drawStone({ x: LAUNCH.x, y: LAUNCH.y, team: RED, angle: G.spin * .5 });
+    // 瞄准箭头
+    const a = G.aim * 0.0016;
+    ctx.strokeStyle = '#f87171'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(LAUNCH.x, LAUNCH.y - 24);
+    ctx.lineTo(LAUNCH.x + Math.sin(a) * 64, LAUNCH.y - 24 - Math.cos(a) * 64); ctx.stroke();
+  }
+  // 冰壶（最近壶高亮）
+  const leadStone = lead ? lead.best : null;
+  for (const s of liveStones()){
+    drawStone(s);
+    if (G.scoringIds.includes(s.id)){
+      const idx = G.scoringIds.indexOf(s.id);
+      ctx.strokeStyle = '#f5b921'; ctx.lineWidth = 3.4;
+      ctx.beginPath(); ctx.arc(s.x, s.y, STONE_R + 7 + Math.sin(G.time * 6 + idx) * 1.6, 0, 6.29); ctx.stroke();
+      ctx.fillStyle = '#fde68a'; ctx.font = '900 14px sans-serif';
+      ctx.fillText('+' + (idx + 1), s.x + STONE_R + 4, s.y - STONE_R);
+    }
+    if (s === leadStone && G.phase !== 'endCeremony'){
+      ctx.strokeStyle = '#f5b921'; ctx.lineWidth = 3;
+      ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.arc(s.x, s.y, STONE_R + 6, G.time * 2, G.time * 2 + 6.29); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#fde68a'; ctx.font = '700 12px sans-serif'; ctx.fillText('★ 最近', s.x + 20, s.y - 14);
+    }
+  }
+  // 刷冰扫帚
+  if (G.phase === 'moving' && G.launched && G.sweepIntensity > 0.05){
+    const s = G.launched, sp = Math.hypot(s.vx, s.vy) || 1;
+    const bx = s.x + s.vx / sp * 34 + Math.sin(G.time * 26) * 14, by = s.y + s.vy / sp * 34;
+    ctx.save(); ctx.translate(bx, by); ctx.rotate(Math.atan2(s.vy, s.vx) + Math.PI / 2);
+    ctx.fillStyle = '#f5b921'; ctx.beginPath(); ctx.roundRect(-19, -5, 38, 11, 5); ctx.fill();
+    ctx.strokeStyle = '#8a5a00'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(0, 6); ctx.lineTo(16, 44); ctx.stroke();
+    ctx.restore();
+    const eff = clamp(G.sweepIntensity, 0, 1);
+    ctx.strokeStyle = 'rgba(125,211,252,.35)'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(bx, by, 30, -Math.PI * .75, Math.PI * .75); ctx.stroke();
+    ctx.strokeStyle = eff > .72 ? '#4ade80' : eff > .45 ? '#f5b921' : '#7dd3fc';
+    ctx.beginPath(); ctx.arc(bx, by, 30, -Math.PI * .75, -Math.PI * .75 + Math.PI * 1.5 * eff); ctx.stroke();
+    const sideNow = performance.now() < G.sweepSideUntil ? G.sweepSide : 0;
+    if (sideNow !== 0){
+      ctx.fillStyle = sideNow < 0 ? '#7dd3fc' : '#fb923c';
+      ctx.font = '900 26px sans-serif';
+      ctx.fillText(sideNow < 0 ? '◀◀' : '▶▶', bx + sideNow * 52 - 18, by - 34);
+    }
+    ctx.fillStyle = '#fde68a'; ctx.font = '800 15px sans-serif';
+    const sideTxt = sideNow < 0 ? ' ◀ 左刷改线' : sideNow > 0 ? ' 右刷改线 ▶' : ' 直刷加速';
+    const comboTxt = G.launched.team === RED && G.rhythm.combo >= 2 ? ` 节奏×${G.rhythm.combo}` : '';
+    ctx.fillText(`🧹 刷冰 ${Math.round(eff * 100)}%${sideTxt}${comboTxt}`, bx + 40, by);
+  }
+  // 黄金落点评级浮字
+  if (G.lastRating && G.time < G.lastRating.until){
+    const r = G.lastRating, pulse = 1 + Math.sin(G.time * 7) * 0.12;
+    ctx.strokeStyle = r.color; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(r.x, r.y, (STONE_R + 11) * pulse, 0, 6.29); ctx.stroke();
+    ctx.font = '800 19px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(2,20,35,.72)';
+    const tw = ctx.measureText(r.txt).width + 22;
+    ctx.beginPath(); ctx.roundRect(r.x - tw/2, r.y - 58, tw, 30, 9); ctx.fill();
+    ctx.fillStyle = r.color; ctx.fillText(r.txt, r.x, r.y - 37); ctx.textAlign = 'left';
+  }
+  // 粒子
+  for (const p of G.particles){
+    ctx.fillStyle = p.color; ctx.globalAlpha = clamp(p.life, 0, 1);
+    ctx.beginPath(); ctx.arc(p.x, p.y, 2.6, 0, 6.29); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  // 碰撞冲击波 + 撞击闪光
+  for (const w of G.shockwaves){
+    ctx.strokeStyle = `rgba(253,230,138,${0.55 * w.life * w.strength})`;
+    ctx.lineWidth = 2 + 3 * w.life * w.strength;
+    ctx.beginPath(); ctx.arc(w.x, w.y, w.r, 0, 6.29); ctx.stroke();
+    ctx.strokeStyle = `rgba(125,211,252,${0.35 * w.life * w.strength})`;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(w.x, w.y, w.r * 0.72, 0, 6.29); ctx.stroke();
+  }
+  if (G.impactFlash && G.time < G.impactFlash.until){
+    const f = G.impactFlash, a = clamp((f.until - G.time) / .22, 0, 1) * .5 * f.strength;
+    const rg = ctx.createRadialGradient(f.x, f.y, 2, f.x, f.y, 64);
+    rg.addColorStop(0, `rgba(255,255,255,${a})`); rg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(f.x, f.y, 64, 0, 6.29); ctx.fill();
+  }
+  // 慢动作提示
+  if (performance.now() < G.slowmoUntil){
+    ctx.fillStyle = 'rgba(2,20,35,.28)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#fde68a'; ctx.font = '800 26px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('🎬 SLOW MOTION · 关键碰撞', W / 2, 42); ctx.textAlign = 'left';
+  }
+  // 名场面大字播报（黑边 + 标题）
+  if (G.highlight && G.time < G.highlight.until){
+    const hl = G.highlight, remain = hl.until - G.time;
+    ctx.fillStyle = 'rgba(0,0,0,.82)'; ctx.fillRect(0, 0, W, 54); ctx.fillRect(0, H - 54, W, 54);
+    ctx.globalAlpha = clamp(remain, 0, 1);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fde68a'; ctx.font = '900 30px sans-serif';
+    ctx.fillText(hl.title, W / 2, 38);
+    ctx.fillStyle = '#e0f2fe'; ctx.font = '700 17px sans-serif';
+    ctx.fillText(hl.sub, W / 2, H - 20);
+    ctx.globalAlpha = 1; ctx.textAlign = 'left';
+    ctx.strokeStyle = '#f5b921'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(hl.x, hl.y, (STONE_R + 16) * (1 + Math.sin(G.time * 6) * 0.1), 0, 6.29); ctx.stroke();
+  }
+  // 黄金连击浮字
+  if (G.comboFlash && G.time < G.comboFlash.until && !(G.highlight && G.time < G.highlight.until)){
+    const cf = G.comboFlash;
+    ctx.font = '900 26px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(2,20,35,.78)';
+    const cw = ctx.measureText(cf.txt).width + 30;
+    ctx.beginPath(); ctx.roundRect(W/2 - cw/2, 58, cw, 42, 12); ctx.fill();
+    ctx.fillStyle = '#fb923c'; ctx.fillText(cf.txt, W / 2, 88); ctx.textAlign = 'left';
+  }
+  if (G.phase === 'aiming' && G.dragStart){
+    const ready = G.mouse.y - G.dragStart.y > 46;
+    ctx.fillStyle = 'rgba(2,20,35,.78)';
+    ctx.beginPath(); ctx.roundRect(W/2 - 150, H - 108, 300, 58, 14); ctx.fill();
+    ctx.fillStyle = 'rgba(125,211,252,.3)'; ctx.fillRect(W/2 - 128, H - 78, 256, 12);
+    ctx.fillStyle = ready ? '#4ade80' : '#f5b921';
+    ctx.fillRect(W/2 - 128, H - 78, 256 * clamp(G.power / 100, 0, 1), 12);
+    ctx.font = '800 16px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#e0f2fe';
+    ctx.fillText(ready ? `松开出壶 · 力量 ${G.power}` : `继续下拉蓄力 · 力量 ${G.power}`, W/2, H - 84);
+    ctx.textAlign = 'left';
+  }
+  if (G.ceremony && G.time < G.ceremony.until && !(G.highlight && G.time < G.highlight.until)){
+    const c = G.ceremony, remain = c.until - G.time, age = G.time - c.born;
+    ctx.globalAlpha = clamp(Math.min(age * 3, remain * 1.6), 0, 1);
+    ctx.fillStyle = 'rgba(2,20,35,.82)';
+    ctx.beginPath(); ctx.roundRect(W/2 - 320, 58, 640, 86, 18); ctx.fill();
+    ctx.strokeStyle = 'rgba(245,185,33,.75)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fde68a'; ctx.font = '900 32px sans-serif';
+    ctx.fillText(c.title, W/2, 100);
+    ctx.fillStyle = '#e0f2fe'; ctx.font = '700 16px sans-serif';
+    ctx.fillText(c.sub, W/2, 128);
+    ctx.globalAlpha = 1; ctx.textAlign = 'left';
+  }
+  // 刮冰机切局动画：横扫冰道
+  if (G.phase === 'zamboni' && G.zamboni){
+    const p = clamp(G.zamboni.t / 1.7, 0, 1);
+    const zx = ICE.x - 150 + p * (ICE.w + 300), zy = ICE.top + 60 + p * (ICE.bottom - ICE.top - 140);
+    ctx.fillStyle = 'rgba(224,242,254,.20)'; ctx.fillRect(ICE.x, ICE.top, clamp(zx - ICE.x, 0, ICE.w), ICE.bottom - ICE.top);
+    ctx.save(); ctx.translate(zx, zy);
+    ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 8;
+    ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.roundRect(-72, -42, 144, 84, 16); ctx.fill();
+    ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    ctx.fillStyle = '#16455f'; ctx.beginPath(); ctx.roundRect(-38, -34, 76, 42, 10); ctx.fill();
+    ctx.fillStyle = '#bae6fd'; ctx.beginPath(); ctx.roundRect(-30, -28, 60, 28, 7); ctx.fill();
+    ctx.fillStyle = '#78350f'; ctx.font = '800 17px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('刮冰机 ZAMBONI', 0, 30); ctx.textAlign = 'left';
+    ctx.fillStyle = '#111827';
+    for (const wx of [-48, 48]){ ctx.beginPath(); ctx.arc(wx, 46, 15, 0, 6.29); ctx.fill(); }
+    ctx.fillStyle = '#e0f2fe'; ctx.fillRect(-78, 52, 156, 8); // 刮刀
+    ctx.restore();
+    ctx.fillStyle = '#e0f2fe'; ctx.font = '800 24px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('🚜 刮冰机切局中…', W / 2, 42); ctx.textAlign = 'left';
+  }
+  ctx.restore();
+}
+
+function updateMeters(){
+  const st = $('staminaFill'); if (!st) return;
+  st.style.width = clamp(G.stamina,0,100) + '%'; $('staminaVal').textContent = Math.round(G.stamina);
+  const eff = Math.round(clamp(G.rhythm.efficiency,0,1) * 100);
+  $('rhythmFill').style.width = eff + '%';
+  $('rhythmVal').textContent = G.phase === 'moving' ? eff + '% 连击×' + G.rhythm.combo : '—';
+  $('tempFill').style.width = clamp(G.iceTemp / 12 * 100, 0, 100) + '%';
+  $('tempVal').textContent = '+' + G.iceTemp.toFixed(1) + '°';
+}
+/* ================= HUD ================= */
+function updateHUD(){
+  $('redScore').textContent = G.scores.red; $('blueScore').textContent = G.scores.blue;
+  $('redHammer').textContent = G.hammer === RED ? ' 🔨' : '';
+  $('blueHammer').textContent = G.hammer === BLUE ? ' 🔨' : '';
+  $('redBox').className = G.hammer === RED ? 'hammer-on' : '';
+  $('blueBox').className = G.hammer === BLUE ? 'hammer-on' : '';
+  $('endTag').textContent = `第 ${G.end} 局`;
+  $('kvEnd').textContent = `${G.end} / ${G.totalEnds}`;
+  $('kvHammer').textContent = TEAM_NAME[G.hammer];
+  $('kvTurn').textContent = G.phase === 'aiming' ? '你 🔴' : G.phase === 'aiThink' ? 'AI 🤖' :
+    G.phase === 'moving' ? '壶滑行中…' : '—';
+  const lead = currentLead();
+  $('kvLead').textContent = lead ? `${TEAM_NAME[lead.team]} ${lead.pts} 分` : '暂无';
+  const mem = G.aiMemory;
+  $('kvAiMemory').textContent = mem.total < 3 ? `观察中 ${mem.total}/3`
+    : mem.tendency ? `你偏爱 ${SHOT_PRESET[mem.tendency].label} ×${mem.shots[mem.tendency]}，AI 已针对`
+    : `投掷均衡（共 ${mem.total} 投）`;
+  $('kvCombo').textContent = G.goldenCombo.red >= 2 ? `🔥 你 COMBO ×${G.goldenCombo.red}`
+    : G.bestCombo >= 2 ? `最高 ×${G.bestCombo}` : '连续精准触发';
+  // 记分表
+  let html = '<tr><th>局</th>' + Array.from({length:G.totalEnds},(_,i)=>`<th>${i+1}</th>`).join('') + '<th>总</th></tr>';
+  for (const t of [RED, BLUE]){
+    html += `<tr><td class="team-${t}">${t===RED?'红':'蓝'}</td>` +
+      Array.from({length:G.totalEnds},(_,i)=>`<td>${G.endScores[i] ? G.endScores[i][t] : '·'}</td>`).join('') +
+      `<td><b>${G.scores[t]}</b></td></tr>`;
+  }
+  $('scoreTable').innerHTML = html;
+  // 剩余壶
+  for (const t of [RED, BLUE]){
+    const used = G.turnOrder.slice(0, G.shotIdx).filter(x => x === t).length +
+                 (G.phase === 'moving' && G.launched && G.launched.team === t ? 1 : 0);
+    $(t + 'Stones').innerHTML = Array.from({length:G.stonesPerEnd},(_,i)=>
+      `<span class="stone-dot ${t}${i < used ? ' used' : ''}"></span>`).join('');
+  }
+  updateMeters();
+  const myTurn = G.phase === 'aiming';
+  $('launchBtn').disabled = !myTurn;
+  document.querySelectorAll('.shot-types button').forEach(b => b.disabled = !myTurn);
+  $('aimRange').disabled = $('powerRange').disabled = !myTurn;
+}
+
+/* ================= 输入 ================= */
+function setShot(type){
+  G.shotType = type; G.power = SHOT_PRESET[type].power;
+  $('powerRange').value = G.power; $('powerVal').textContent = G.power;
+  document.querySelectorAll('.shot-types button').forEach(b => b.classList.toggle('active', b.dataset.shot === type));
+}
+document.querySelectorAll('.shot-types button').forEach(b => b.onclick = () => setShot(b.dataset.shot));
+$('aimRange').oninput = e => { G.aim = +e.target.value; $('aimVal').textContent = (G.aim * .09).toFixed(1) + '°'; };
+$('powerRange').oninput = e => { G.power = +e.target.value; $('powerVal').textContent = G.power; };
+function setSpin(v){ G.spin = v; $('spinVal').textContent = v > 0 ? '右旋 ↪' : '左旋 ↩'; }
+$('spinL').onclick = () => setSpin(-1); $('spinR').onclick = () => setSpin(1);
+$('launchBtn').onclick = playerLaunch;
+$('restartBtn').onclick = () => showTacticModal('↺ 重新开赛', '选一张战术卡开始新比赛（可先改局数/壶数/难度）：', true);
+$('muteBtn').onclick = () => { G.muted = !G.muted; $('muteBtn').textContent = G.muted ? '🔇 音效：关' : '🔊 音效：开'; };
+const sweepBtn = $('sweepBtn');
+sweepBtn.addEventListener('pointerdown', e => { e.preventDefault(); G.sweepHeld = true; sweepBtn.classList.add('sweeping'); });
+addEventListener('pointerup', () => { G.sweepHeld = false; sweepBtn.classList.remove('sweeping'); });
+function registerSweepTap(side){
+  if (G.phase !== 'moving' || !G.launched || G.launched.team !== RED) return;
+  G.sweepSide = side; G.sweepSideUntil = performance.now() + 700;
+  const k = side < 0 ? 'a' : 'd', nowMs = performance.now(), gap = nowMs - G.rhythm.lastAt;
+  if (G.rhythm.lastKey && G.rhythm.lastKey !== k && gap > 110 && gap < 520){
+    G.rhythm.combo++;
+    const quality = clamp(1 - Math.abs(gap - 260) / 320, 0.25, 1);
+    G.rhythm.efficiency = clamp(quality * (0.55 + Math.min(G.rhythm.combo, 8) * 0.07), 0, 1);
+  } else { G.rhythm.combo = 0; G.rhythm.efficiency = 0.35; }
+  G.rhythm.lastKey = k; G.rhythm.lastAt = nowMs;
+  G.sweepHeld = true;
+}
+function burstSweep(){
+  if (G.phase === 'moving' && G.launched && G.launched.team === RED && G.stamina > 12){
+    G.rhythm.burstUntil = performance.now() + 650; G.stamina = clamp(G.stamina - 14, 0, 100);
+    banner('💨 冲刺重刷！体力消耗大，趁现在改线！');
+  }
+}
+for (const [id, side] of [['touchLeft', -1], ['touchRight', 1]]){
+  const btn = $(id);
+  btn.addEventListener('pointerdown', e => { e.preventDefault(); btn.classList.add('held'); registerSweepTap(side); });
+  const release = () => { btn.classList.remove('held');
+    setTimeout(() => { if (!keys['a'] && !keys['d'] && !keys['s']) G.sweepHeld = false; }, 180); };
+  btn.addEventListener('pointerup', release);
+  btn.addEventListener('pointercancel', release);
+  btn.addEventListener('pointerleave', release);
+}
+$('touchBurst').addEventListener('pointerdown', e => { e.preventDefault(); burstSweep(); });
+
+function canvasPos(e){
+  const r = cv.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+}
+cv.addEventListener('pointermove', e => {
+  const p = canvasPos(e);
+  G.mouse.speed = Math.hypot(p.x - G.mouse.lastX, p.y - G.mouse.lastY);
+  G.mouse.lastX = p.x; G.mouse.lastY = p.y; G.mouse.x = p.x; G.mouse.y = p.y;
+  if (G.dragStart && G.phase === 'aiming'){
+    const dy = clamp(p.y - G.dragStart.y, 0, 260);
+    G.power = Math.round(clamp(18 + dy / 3, 5, 100));
+    $('powerRange').value = G.power; $('powerVal').textContent = G.power;
+    G.aim = Math.round(clamp((p.x - CX) / 2.2, -100, 100));
+    $('aimRange').value = G.aim; $('aimVal').textContent = (G.aim * .09).toFixed(1) + '°';
+  }
+});
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  try { cv.setPointerCapture(e.pointerId); } catch(err){}
+  const p = canvasPos(e); G.mouse.down = true; G.mouse.x = p.x; G.mouse.y = p.y;
+  if (G.phase === 'aiming') G.dragStart = p;
+  if (G.phase === 'moving') G.sweepHeld = true;
+});
+cv.addEventListener('pointercancel', () => {
+  G.dragStart = null; G.mouse.down = false; G.sweepHeld = false;
+});
+addEventListener('pointerup', e => {
+  if (G.dragStart && G.phase === 'aiming'){
+    const p = canvasPos(e);
+    if (p.y - G.dragStart.y > 46) playerLaunch();       // 向下拉蓄力松开出壶
+  }
+  G.dragStart = null; G.mouse.down = false;
+  if (G.phase !== 'moving') G.sweepHeld = false;
+});
+cv.addEventListener('wheel', e => {
+  e.preventDefault();
+  if (G.phase !== 'aiming') return;
+  G.power = clamp(G.power + (e.deltaY < 0 ? 2 : -2), 5, 100);
+  $('powerRange').value = G.power; $('powerVal').textContent = G.power;
+}, { passive:false });
+
+const keys = {};
+addEventListener('keydown', e => {
+  keys[e.key.toLowerCase()] = true;
+  if (e.key === ' '){
+    e.preventDefault();
+    if (G.phase === 'moving' && G.launched && G.launched.team === RED && G.stamina > 12) burstSweep();
+    else playerLaunch();
+  }
+  if ((e.key.toLowerCase() === 'a' || e.key.toLowerCase() === 'd') && !e.repeat)
+    registerSweepTap(e.key.toLowerCase() === 'a' ? -1 : 1);
+  if (e.key === '1') setShot('guard'); if (e.key === '2') setShot('draw'); if (e.key === '3') setShot('takeout');
+  if (e.key.toLowerCase() === 'q') setSpin(-1);
+  if (e.key.toLowerCase() === 'e') setSpin(1);
+  if (G.phase === 'aiming'){
+    if (e.key === 'ArrowLeft'){ G.aim = clamp(G.aim - 3, -100, 100); $('aimRange').value = G.aim; $('aimVal').textContent = (G.aim*.09).toFixed(1)+'°'; }
+    if (e.key === 'ArrowRight'){ G.aim = clamp(G.aim + 3, -100, 100); $('aimRange').value = G.aim; $('aimVal').textContent = (G.aim*.09).toFixed(1)+'°'; }
+    if (e.key === 'ArrowUp'){ e.preventDefault(); G.power = clamp(G.power + 2, 5, 100); $('powerRange').value = G.power; $('powerVal').textContent = G.power; }
+    if (e.key === 'ArrowDown'){ e.preventDefault(); G.power = clamp(G.power - 2, 5, 100); $('powerRange').value = G.power; $('powerVal').textContent = G.power; }
+  }
+});
+addEventListener('keyup', e => {
+  keys[e.key.toLowerCase()] = false;
+  if ((e.key.toLowerCase() === 'a' || e.key.toLowerCase() === 'd') && !keys['a'] && !keys['d'] && !keys['s'])
+    setTimeout(() => { if (!keys['a'] && !keys['d']) G.sweepHeld = false; }, 180);
+});
+
+/* ================= 主循环 ================= */
+let lastT = performance.now(), settleTimer = 0;
+function loop(now){
+  const dtRaw = clamp((now - lastT) / 1000, 0, 0.033); lastT = now; G.time += dtRaw;
+  const timeScale = now < G.hitstopUntil ? 0.04
+    : now < G.slowmoUntil ? 0.26 : 1;
+  const dt = dtRaw * timeScale;
+  if (G.phase === 'zamboni' && G.zamboni){
+    G.zamboni.t += dtRaw;
+    if (G.zamboni.t >= 1.7){ const after = G.afterZamboni; G.zamboni = null; G.afterZamboni = null; if (after) after(); }
+  }
+  // 节奏效率随停按衰减
+  if (now - G.rhythm.lastAt > 620){ G.rhythm.efficiency = clamp(G.rhythm.efficiency - dtRaw * 1.6, 0, 1); G.rhythm.combo = 0; }
+  // 刷冰强度：按住 + 鼠标晃动加成；AI 自动刷
+  const wantSweep = G.phase === 'moving' && G.launched && (
+    (G.launched.team === RED && (G.sweepHeld || keys['s'])) ||
+    (G.launched.team === BLUE && performance.now() < (G.aiSweepUntil || 0)));
+  if (wantSweep){
+    let target = 1;
+    if (G.launched.team === RED){
+      const bursting = now < G.rhythm.burstUntil;
+      const rhythmEff = Math.max(G.rhythm.efficiency, keys['s'] || G.mouse.down ? 0.55 : 0);
+      target = bursting ? 1 : clamp(0.30 + rhythmEff * 0.85, 0, 1);
+      if (G.stamina <= 0) target *= 0.35;               // 体力耗尽刷不动
+      if (G.mouse.down && Math.abs(G.mouse.x - G.launched.x) > 14){ // 鼠标偏刷：扫帚在壶哪侧就往哪侧带
+        G.sweepSide = G.mouse.x < G.launched.x ? -1 : 1; G.sweepSideUntil = now + 300;
+      }
+      G.stamina = clamp(G.stamina - dtRaw * (bursting ? 26 : 13), 0, 100);
+    }
+    const boost = G.launched.team === RED ? clamp(G.mouse.speed / 60, 0, .6) : .25;
+    G.sweepIntensity = clamp(G.sweepIntensity + dtRaw * (2.2 + boost * 4), 0, target);
+    if (G.sweepIntensity > target) G.sweepIntensity = target;
+  } else G.sweepIntensity = clamp(G.sweepIntensity - dtRaw * 3, 0, 1);
+  G.mouse.speed *= .8;
+  if (G.phase === 'moving'){
+    const steps = 3;
+    for (let i = 0; i < steps; i++) physics(dt / steps);
+    if (allStopped()){
+      settleTimer += dt;
+      if (settleTimer > .45){ settleTimer = 0; G.phase = 'settling'; settleShot(); }
+    } else settleTimer = 0;
+  }
+  for (const m of G.brushMarks) m.life -= dtRaw * .05;
+  G.brushMarks = G.brushMarks.filter(m => m.life > 0);
+  for (const p of G.particles){ p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 160 * dt; p.life -= dtRaw; }
+  G.particles = G.particles.filter(p => p.life > 0);
+  for (const w of G.shockwaves){ w.r += dtRaw * (190 + 240 * w.strength); w.life -= dtRaw * 2.4; }
+  G.shockwaves = G.shockwaves.filter(w => w.life > 0);
+  if (G.stats && G.phase === 'moving' && G.launched && G.launched.team === RED && G.sweepIntensity > 0.05){
+    G.stats.sweepSeconds += dtRaw * clamp(G.sweepIntensity, 0, 1);
+    G.stats.rhythmBest = Math.max(G.stats.rhythmBest, G.rhythm.combo);
+  }
+  updateMeters();
+  draw();
+  updateTacticalHint(G.prediction);
+  requestAnimationFrame(loop);
+}
+
+/* ================= 启动（含截图演示模式 ?demo=1） ================= */
+setShot('draw'); setSpin(1);
+if (new URLSearchParams(location.search).has('demo')){
+  // 演示局面：用于截图，展示 house/两队壶/刷冰轨迹/end/hammer/比分
+  G.tactic = TACTICS[1]; startMatch(); G.scores = { red:3, blue:2 };
+  G.endScores = [{red:2,blue:0},{red:0,blue:2},{red:1,blue:0}]; G.end = 4; G.hammer = RED;
+  G.stones = []; G.turnOrder = [];
+  for (let i = 0; i < G.stonesPerEnd; i++) G.turnOrder.push(BLUE, RED);
+  rollIce();
+  const demo = [
+    [RED, CX - 18, HOUSE.y + 8], [BLUE, CX + 42, HOUSE.y - 30], [RED, CX + 8, HOUSE.y + 58],
+    [BLUE, CX - 64, HOUSE.y + 40], [RED, CX - 6, HOG_Y + 52], [BLUE, CX + 70, HOUSE.y + 66],
+  ];
+  demo.forEach(([team, x, y], i) =>
+    G.stones.push({ id: 900 + i, x, y, vx:0, vy:0, team, spin:1, shotType:'draw', inPlay:true, crossedHog:true, hitStone:false, trail:[], angle:.6 }));
+  G.shotIdx = 6;
+  for (let i = 0; i < 130; i++){
+    const bx = CX - 30 + Math.sin(i / 9) * 16, by = 640 - i * 2.6;
+    G.brushMarks.push({ x: bx, y: by, a: -Math.PI/2, life: 1 });
+    writeIce(bx, by, 0.35, 1);
+  }
+  G.iceTemp = 3.2; G.stamina = 82;
+  G.phase = 'aiming';
+  banner('🔨 第 4 局 · Hammer 在红队（你）· 刷冰轨迹已铺好线路，Draw 进圆抢分！');
+  log('演示局面：红队暂领先，刷冰轨迹（冰面记忆）清晰可见。');
+  updateHUD();
+} else {
+  showTacticModal('🥌 冰壶智谋局',
+    '你执红队，对阵 AI 蓝队。轮流投壶进 house，离圆心最近者得分；后手 Hammer 投最后一壶。' +
+    '创新玩法：滑行中刷冰改线、刷过的冰道有“冰面记忆”、每局冰况变化、AI 意图公开、局间战术卡三选一。先选本局战术：', true);
+}
+updateHUD();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
